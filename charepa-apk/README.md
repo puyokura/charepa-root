@@ -80,7 +80,7 @@ CHAREPA_BOOT: write /proc/myroot rc=1 errno=0 uid now 0
 
 That unit had kept the hook the earlier run installed (`calibinit.sh`), so after
 the measurement above it was put back alongside this build's `debuggerd` to see
-whether two hooks fight. They do not: `debuggerd` loads the module at 7.34s and
+whether two hooks interfere. They do not: `debuggerd` loads the module at 7.34s and
 `calibinit.sh` runs its own loader at 7.34s in the same boot, the second
 `init_module` returns `EEXIST` which counts as success, and the result is one
 loaded module and `uid=0`. Both names now appear in dmesg for that boot:
@@ -99,7 +99,7 @@ already using. It now reads both. On this build `debuggerd` still won, because
 that service is `class main` there as well.
 
 The workflow refuses to start unless `ro.product.model` is `TAB-A03-BR2`, so it
-cannot be pointed at a BS by mistake.
+cannot be pointed at a BS inadvertently.
 
 ## The two halves, and why the order matters
 
@@ -178,7 +178,7 @@ record; the module sets enforcement itself.
 
 ## Crash handling on this unit
 
-Two measurements, because the first conclusion drawn from them was wrong.
+Two measurements were taken; the first conclusion drawn from them was later withdrawn.
 
 `/data/tombstones` holds real captures written **after** the hook was installed:
 `tombstone_05` at 04:33 is a `SIGSEGV` in `com.instagram.android`, and
@@ -192,12 +192,12 @@ binary `core-compressor` does not exist on this image, and
 `/proc/sys/kernel/core_pattern` reads `core`. Crash reporting here runs through
 `debuggerd`'s own sockets, not through a core pipe.
 
-The wrong conclusion was worth keeping: a `kill -SEGV` on `sh` produced no
-tombstone, and that was read as the hook breaking crash handling. `sh` is not a
-zygote-managed process, so nothing captured it — the test was invalid, not the
+That earlier conclusion is retained in the record: a `kill -SEGV` on `sh` produced
+no tombstone, and it was read as the hook breaking crash handling. `sh` is not a
+zygote-managed process, so nothing captured it; the test was invalid, not the
 hook.
 
-## A trap worth recording
+## A page-cache side effect of the sweep
 
 The sweep writes the carrier's IOVA into every word it matches, and one matched
 word belonged to the page cache of `/data/local/tmp/myroot.ko`. The file's hash
@@ -265,7 +265,7 @@ log says `init_module rc=0`. A run that reports `module_errno=8` has already
 passed the capability check and goes straight to `init_module`.
 
 Two things make a run fail that look like success. The sweep rewrites the page
-cache holding `myroot.ko`, so a module pushed once goes bad after the first
+cache holding `myroot.ko`, so a module pushed once becomes unusable after the first
 attempt and every later `init_module` answers `ENOEXEC`; push a fresh copy
 before each attempt, or watch the `load: fnv=` line for `MISMATCH`. And
 `install_hook` only flushes at the end, so a run that dies inside it can leave
