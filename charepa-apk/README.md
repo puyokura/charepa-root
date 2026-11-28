@@ -3,6 +3,10 @@
 Root on the Benesse study tablets (TAB-A03-BS, TAB-A03-BR2) from an ordinary
 installed app, and root again after every reboot. For devices you own.
 
+**This APK is incomplete.** The first root needs one `run-as` command from adb;
+a unit with no hook yet cannot be rooted by the app alone. Every remaining gap is
+listed under "This APK is not finished" below.
+
 ## What is verified, and on what
 
 Everything below was measured on a TAB-A03-BS (Android 5.1, kernel 3.10.33
@@ -338,6 +342,43 @@ The recovery route is not available on this unit either: `misc` accepts a
 leaves the block untouched and boots Android, so the bootloader here does not
 consult it. `am broadcast MASTER_CLEAR` returns `result=0` with no receiver, and
 there is no `/system/bin/recovery` inside the system image.
+
+## This APK is not finished
+
+The measurements above are real, but the deliverable is incomplete. Stating that
+plainly is part of the record, and the gaps are specific:
+
+**The first root needs an external command.** The chain's anchor word is
+`cap_bset.cap[0] = 192`, which an app process does not carry (`CapBnd` is
+`0000000000000000`). So the first root has to run in the shell context
+(`run-as`, `CapBnd = 0xc0`). Installing the APK and tapping a button is not enough
+for a unit with no hook yet. Measured attempts at an app-only first root are
+`../docs/app-only-root.md`; they do not succeed.
+
+**The window is not known in advance.** The AVC node moves between boots.
+Measured first-root attempts needed 1 to 24 runs, and each run that misses costs
+stores into unrelated kernel memory. There is no deterministic address, so a
+first root cannot be promised in one attempt.
+
+**Two paths in the code have never run on hardware.** The `calibinit.sh` branch of
+the hook-target choice is never selected on either unit measured so far, because
+`debuggerd` qualifies first on both. The app-only anchor path
+(`tools/app-root/`) is a measurement artefact, not a supported entry point.
+
+**One model variant is untested.** Japanese-market BR2 units with a different
+build number have not been connected. `../docs/br2-compatibility.md` lists what
+is measured and what is not.
+
+**Recovery from a failed first root is manual.** A store into the wrong structure
+can hang the unit; the measured recovery is a 10 to 15 second power-button hold and
+then a power-on. There is no in-app or in-APK recovery path.
+
+**APKs are self-signed.** The v1/v2/v3 signatures come from a debug keystore, so
+the APK cannot be installed by a store and cannot be updated through one.
+
+What the APK does do completely: on a unit that has a hook, or after one successful
+first root, it reaches `uid=0` by itself and reinstalls nothing. That part is
+measured on both models.
 
 ## Layout
 

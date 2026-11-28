@@ -32,6 +32,10 @@ Makefile                            make tools / make module KDIR=...
 上の記録とは別に、**インストールした APK だけで root を取る**実装を同じリポジトリに置いてある。
 TAB-A03-BS と TAB-A03-BR2 の両方で実測した。
 
+**この APK は未完成である。** 初回 root は `run-as` の 1 コマンドを要し、フックのない
+端末をアプリ単独で root にすることはできない。残る欠落は `charepa-apk/README.md` の
+"This APK is not finished" に列挙してある。
+
 ```
 charepa-apk/charepa.apk             出荷物。709,287 バイト、v1/v2/v3 署名済み
 charepa-apk/jni/charepa.c           チェーン本体（ION 書き込み→cred→AVC→hook 設置）
