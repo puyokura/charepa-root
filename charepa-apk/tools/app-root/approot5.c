@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-﻿/* approot5.c - the app-context first root, in the shape the chain already uses.
+/* approot5.c - the app-context first root, in the shape the chain already uses.
  *
  * The earlier probes tried to detect "this is my own credential" by watching
  * getuid() change during the sweep, with a small store budget. That cannot work:
