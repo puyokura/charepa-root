@@ -15,7 +15,7 @@ uid 2000 (shell, CapEff=0)  ->  uid 0, CapEff=0000001fffffffff, enforce=0
 ## 中身
 
 ```
-docs/charepa-root-full-story.md     全過程記録（20 章、3,538 行）
+docs/charepa-root-full-story.md     全過程記録（20 章、3,541 行）
 docs/charepa-root-source-code.md    src/ のソース全文（SHA-256 付き）
 docs/br2-compatibility.md           BR2 の実測値と、未検証で残る項目
 docs/app-only-root.md               アプリ単独での初回 root が成立しない理由（実測）
@@ -26,6 +26,37 @@ src/prebuilt/myroot.ko              実際に動かしたモジュール（156,5
 charepa-apk/                        APK 1 個で root を取る実装（下記）
 Makefile                            make tools / make module KDIR=...
 ```
+
+## 端末
+
+測定した 2 台の実機と、それぞれから取得した値である。右端の列は、その値を読んだ
+機種を示す。「BS・BR2」は両方で確認済み、「BR2」は BR2 のみで確認し BS 側は
+このリポジトリに記録が無い項目である。
+
+| 項目 | 値 | 読んだ機種 |
+| --- | --- | --- |
+| 型番 (`ro.product.model`) | `TAB-A03-BS` / `TAB-A03-BR2` | BS・BR2 |
+| USB ID | `0bb4:4e16`（HTC 割当、SoC は Marvell） | BS・BR2 |
+| OS | Android 5.1（API 22） | BS・BR2 |
+| カーネル | `3.10.33 #2 SMP PREEMPT` | BS・BR2 |
+| カーネルのビルド日時 | BS 2019-05-31 / BR2 2019-11-25 | BS・BR2 |
+| 物理 RAM (`/proc/iomem`) | `0x01000000`–`0x7fffffff` | BS・BR2 |
+| 初期権限 | uid 2000 (`shell`)、`CapEff=0` | BS・BR2 |
+| SELinux（起動直後） | `Enforcing` | BS・BR2 |
+| ビルド種別 | `user` / `release-keys` | BR2 |
+| ビルド番号 (`ro.build.display.id`) | `02.04.000 release-keys` | BR2 |
+| `ro.secure` / `ro.debuggable` / `ro.adb.secure` | `1` / `0` / `1` | BR2 |
+| SoC | Marvell PXA1928、Cortex-A53、ARMv8.0、part `0xd03` | BR2 |
+| `MemTotal` | 1,973,852 kB | BR2 |
+| カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f` | BR2 |
+| フラッシュ | `mmcblk0`、全 18 パーティション（`system` p16 / `boot` p15 / `recovery` p7） | BR2 |
+| オンライン CPU | cpu0 のみ | BR2 |
+
+同じ APK が両方で通る根拠は、上の「BS・BR2」の一致と、`struct cred` の配置が
+両機種で同じカーネル版に由来することにある（`docs/br2-compatibility.md`）。
+
+シリアルは本文では `ADB-SERIAL` と伏せる。スクリプトは `ADB_SERIAL` 環境変数で
+受け取る。
 
 ## APK（`charepa-apk/`）
 

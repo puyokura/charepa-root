@@ -7,15 +7,26 @@
 ```sh
 getprop ro.product.model     TAB-A03-BR2
 getprop ro.build.display.id  02.04.000 release-keys
+getprop ro.build.type        user
 getprop ro.hardware          pxa1928
 getprop ro.serialno          0C8R236091
+getprop ro.secure            1
 getprop ro.debuggable        0
+getprop ro.adb.secure        1
 getenforce                   Permissive（素の状態では Enforcing）
 /proc/version                Linux version 3.10.33 (builduser@BuildPC)
                              (gcc 4.9.x-google 20140827) #2 SMP PREEMPT
                              Mon Nov 25 22:24:06 JST 2019
+/proc/cpuinfo                part 0xd03（Cortex-A53、ARMv8.0）
+/proc/meminfo                MemTotal 1,973,852 kB
 /proc/iomem                  System RAM 01000000-7fffffff
+                             01080000-01ab7c63 Kernel code
+                             01b4a000-01ce212f Kernel data
+/proc/partitions             mmcblk0、全 18 パーティション（12.1 節）
 ```
+
+`ro.build.type=user`、`ro.secure=1`、`ro.adb.secure=1`、`ro.debuggable=0` の
+4 値は BS と同一で、`adb root` が拒否される条件も同じである。
 
 BS との差はビルド番号とカーネルのビルド日時だけ。`System RAM` の範囲は完全に一致した。
 

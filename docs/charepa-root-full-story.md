@@ -75,17 +75,19 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 | --- | --- | --- |
 | 製品 | チャレンジタッチ / チャレンジパッド2 | 筐体・fingerprint |
 | 型番 | TAB-A03-BR2 | `ro.product.model` |
+| ビルド番号 | `02.04.000 release-keys` | `ro.build.display.id` |
 | USB ID | `0bb4:4e16` (HTC 割当、SoC は Marvell) | `lsusb` |
-| シリアル | `ADB-SERIAL`（実値は非公開） | `lsusb -v` |
+| シリアル | 本文では `ADB-SERIAL` と伏せる（実測値は接続した 1 台のもの） | `ro.serialno` |
 | OS | Android 5.1 (API 22) | `getprop` |
 | カーネル | `3.10.33 #2 SMP PREEMPT` / 2019-11-25 build | `/proc/version` |
 | SoC | Marvell PXA1928 (Cortex-A53, ARMv8.0, part `0xd03`) | `/proc/cpuinfo` |
 | メモリ | 1,973,852 kB（約 1.88 GiB） | `/proc/meminfo` |
+| 物理 RAM | `0x01000000`–`0x7fffffff` | `/proc/iomem` |
+| フラッシュ | `mmcblk0`、全 18 パーティション（12.1 節） | `/proc/partitions` |
 | 初期権限 | uid 2000 (`shell`), `CapEff=0` | `id`, `/proc/self/status` |
 | SELinux | Enforcing (`u:r:shell:s0`) | `getenforce` |
 | ビルド | `user` / `release-keys`, `ro.secure=1`, `ro.debuggable=0` | `getprop` |
 | オンライン CPU | cpu0 のみ（`/sys/devices/system/cpu/online` = `0`） | sysfs |
-| バッテリー | 開始時 3%（充電中に 86% まで回復） | `dumpsys battery` |
 
 CPU が 1 コアしかオンラインでないことは、以降のすべての競合設計に効く。
 SLUB の per-CPU フリーリストは実質 1 本しかなく、「同じ CPU で free → alloc」は

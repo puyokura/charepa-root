@@ -6,9 +6,9 @@
 
 | ファイル | 行 | バイト | 内容 |
 | --- | ---: | ---: | --- |
-| `charepa-root-full-story.md` | 3,538 | 154,009 | 全過程記録。20 章＋付録 |
+| `charepa-root-full-story.md` | 3,540 | 154,199 | 全過程記録。20 章＋付録 |
 | `charepa-root-source-code.md` | 3,523 | 140,393 | `src/` のソース全文（19 ファイル、SHA-256 付き） |
-| `br2-compatibility.md` | 137 | 6,480 | BR2 での実測と、未検証で残る項目 |
+| `br2-compatibility.md` | 148 | 7,059 | BR2 での実測と、未検証で残る項目 |
 | `app-only-root.md` | 96 | 5,532 | アプリ単独での初回 root は成立しない（実測） |
 
 ## どこから読むか
