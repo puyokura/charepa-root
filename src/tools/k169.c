@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k169: locate the credential while the ION buffer count is still small, then grow it.
  *
  * The empirical rule from the last ten runs is exact:

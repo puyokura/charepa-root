@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Verify the narrowed gate: plant the value 4 in a buffer we own, then ask the gate
  * about that buffer's physical address. If the gate does not pass, the narrowing is
  * broken and any "0 stores" result is meaningless. */

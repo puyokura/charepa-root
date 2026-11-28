@@ -388,4 +388,14 @@ file: 705 KB of zeros and the APK copied to `.bin` both send fine.
 
 ## Licence
 
-MIT, see `LICENSE`.
+**GPL-3.0-or-later**, see `../LICENSE` for the full text. Every source file under
+`jni/`, `tools/`, and `app/` carries `SPDX-License-Identifier: GPL-3.0-or-later` on
+its first line.
+
+The module decides this. `myroot.ko` declares `MODULE_LICENSE("GPL")` and resolves
+kernel symbols (`kallsyms_lookup_name` and friends), so the whole distribution is
+a GPL-style work. The `or-later` form keeps it compatible with the Linux kernel's
+GPL-2.0, because GPL-3.0 permits upgrading from GPL-2.0.
+
+The shipped `charepa.apk` and `prebuilt/myroot.ko` are distributed under the same
+terms.

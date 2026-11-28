@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k145: the run that ends it. Same scan as k144, plus the step k144 forgot.
  *
  * k144 proved the write works. Its log ends with

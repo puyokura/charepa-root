@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k178: one window per process, chosen at run time.
  *
  * The measurements that shape this design:

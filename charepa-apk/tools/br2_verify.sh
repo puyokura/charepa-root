@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # br2_verify.sh - run the five checks on a TAB-A03-BR2
 #
 # Refuses to run unless ro.product.model is TAB-A03-BR2, so it cannot be

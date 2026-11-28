@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k42: discriminate between "iov[4].len became 65537" and "it stayed 0".
  *
  * The reason every previous run could not tell them apart is arithmetic:

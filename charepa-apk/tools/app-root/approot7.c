@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 ﻿/* approot7.c - did the usage anchor reach our own credential?
  *
  * The candidate list from approot5 has 1525 entries whose word at +0 is 192, and

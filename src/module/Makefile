@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # out-of-tree build of src/module against a vendor kernel tree
 #
 # The kernel tree must be configured and prepared for external modules

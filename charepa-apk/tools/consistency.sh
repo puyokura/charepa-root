@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # consistency.sh - check that the documented defaults match the code, that the
 # shipped APK carries the assets it claims, and that every file the workflows
 # reference exists.

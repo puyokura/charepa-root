@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Before touching flash, establish that recovery is reachable. Two things decide it:
  * the misc partition's bootloader message (which tells init to enter recovery) and
  * whether the bootloader honours it. So: inspect misc, then read it back unchanged. */

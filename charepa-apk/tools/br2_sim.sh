@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # 偽の adb で BR2 ランブックの制御フローを通しで確かめる。
 #
 # これはシミュレーションであり、実機の動作を保証しない。確かめるのは

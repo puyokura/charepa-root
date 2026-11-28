@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* target_test.c - exercise charepa's hook-target predicate without needing
  * anything off the unit
  *

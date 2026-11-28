@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 .PHONY: all tools module clean help
 
 # make predefines CC as "cc" with origin "default", so ?= would never win.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* approot1.c - the app-context anchor, second attempt.
  *
  * The first attempt used cred->usage = thread count, pushed it to 1021, and never

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 ﻿/* bootpayload.c - runs at boot from init, in the init domain.
  *
  * init execs this path directly (it replaces /system/bin/mrdloader, which

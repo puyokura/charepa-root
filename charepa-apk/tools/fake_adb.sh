@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # fake adb: a stand-in that pretends to be a TAB-A03-BR2 so the runbook's own
 # control flow can be exercised without the hardware.
 #

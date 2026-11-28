@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* charepa.c - privilege transition for the Benesse tablets, driven from an app.
  *
  * Two facts shape this code.

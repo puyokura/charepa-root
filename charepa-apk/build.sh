@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Build the APK without Gradle: aapt2, javac, d8, apksigner.
 #
 #   build.sh <output.apk> [ndk-gcc]

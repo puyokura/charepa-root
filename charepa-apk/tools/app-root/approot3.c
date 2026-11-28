@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* approot3.c - the decisive test: can an app-credential anchor of 192 be reached?
  *
  * The chain's first root uses cap_bset.cap[0] = 192 (0xc0) as the guard word, and
