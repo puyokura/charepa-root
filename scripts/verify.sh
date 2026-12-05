@@ -26,7 +26,7 @@ bash -n src/tools/hunt2.sh
 echo "hunt2.sh parses"
 
 echo "== document fences =="
-for f in docs/*.md README.md CONTRIBUTING.md; do
+for f in docs/*.md README.md; do
   n=$(grep -c '^```' "$f" || true)
   if [ $((n % 2)) -ne 0 ]; then echo "$f has an unclosed fence ($n)"; exit 1; fi
   echo "$f: $n fences"

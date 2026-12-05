@@ -32,7 +32,7 @@ BS との差はビルド番号とカーネルのビルド日時だけ。`System 
 
 ## コードが固定している値
 
-`charepa-apk` の実装から抽出した値で、その実装は現在このリポジトリに無い。右列は BR2 で実測した結果である。同じ値は `src/tools/k178.c` が使う。
+`src/tools/k178.c` が使う値である。右列は BR2 で実測した結果。
 
 | 依存 | 値 | BR2 での結果 |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ debuggerd       u:object_r:system_file:s0      713240
 debuggerd.real  u:object_r:debuggerd_exec:s0    25820
 ```
 
-アプリを削除しても戻る。`pm uninstall com.charepa` の後に再起動して `uid=0(root)`。
+フックは `/system` にあるので、端末側のアプリを削除しても戻る。別の実装で `pm uninstall` の後に再起動して `uid=0(root)` を実測した。
 
 ## モジュールが要求するシンボル
 
@@ -140,6 +140,31 @@ service calibinit /system/bin/calibinit.sh
 - 日本語版 BR2（型番・ビルド番号が違う個体）—— 未接続
 - `calibinit.sh` を使う経路 —— 退避したため、この版では未使用。BS の `init.rc` に `calibinit` が無いので、この経路は実機で一度も走っていない
 - アプリ削除後に `pm install` し直さずに再 root する経路 —— 未実施（フックは `/system` に残るので不要）
+
+## 接続中の端末の状態（2026-12-05 実測）
+
+Debian に接続した BR2 を再度読んだ値である。
+
+```
+uid=2000(shell)  context=u:r:shell:s0      起動直後
+Permissive                                  /proc/myroot が書き込みを受けた後
+/proc/myroot                                root:root 0666
+/system/bin/debuggerd                       u:object_r:system_file:s0      713240
+/system/bin/debuggerd.real                  u:object_r:debuggerd_exec:s0    25820
+/system/lib/modules/myroot.ko               156576
+/system/lib/modules/rootload                705712
+/proc/modules                               myroot 2330 0 - Live
+/system                                      ext4 rw,seclabel
+pm list packages                            68 件（このリポジトリのアプリは入っていない）
+```
+
+`calibinit.sh` は退避したまま存在しない。`calibinit.sh.parked`（506 バイト）と
+`calibinit.sh.bak-1794051624`（138 バイト）が残っており、`/init.pxa1928.rc` の
+`service calibinit` 定義も残っている。したがって起動時の復元は `debuggerd` の
+差し替えだけで行われる。
+
+`echo 1 > /proc/myroot` は現在も `uid=0(root)` を返し、`getenforce` は
+`Permissive` になる。フックは設置済みで、`debuggerd.real` のラベルも正しい。
 
 ## 結論
 
