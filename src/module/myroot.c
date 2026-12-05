@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * myroot.c - loadable kernel module for 3.10.33 / aarch64 (TAB-A03-BR2).
  *

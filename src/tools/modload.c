@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* insmod is a toolbox symlink and toolbox is broken on this build, so the boot hook
  * cannot rely on it. This is a static loader: it calls init_module directly. */
 #define _GNU_SOURCE

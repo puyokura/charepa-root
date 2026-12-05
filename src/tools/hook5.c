@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Every service without a seclabel line runs in the init domain, and the domain is
  * chosen by the FILE's label, not by the service. kinitlog.sh ran as kinitlog:s0
  * because /system/bin/kinitlog.sh carries u:object_r:kinitlog_exec:s0. calibinit.sh

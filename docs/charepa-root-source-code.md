@@ -55,7 +55,6 @@
 窓指定の root 取得（最終版）。AVC キャッシュの `avd.allowed` を書き換える。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k178: one window per process, chosen at run time.
  *
  * The measurements that shape this design:
@@ -333,7 +332,7 @@ int main(int argc, char **argv)
 
 ```
 
-（10851 バイト / 275 行 / SHA-256 `0d47dace548be739bdcfa8f3b2e70e1607aed501afbcaa1106f109e5e6b452c7`）
+（10803 バイト / 274 行 / SHA-256 `078c5d845fdeab644f3e3eb292c5450af83bb5d7595ef9829eae2003bb83dce7`）
 
 ### `src/tools/hunt2.sh`
 
@@ -341,7 +340,6 @@ int main(int argc, char **argv)
 
 ```sh
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
 # hunt2.sh - walk the address space one window at a time until k178 reports win=1.
 #
 # Each window is a separate k178 process, so a window that kills the tablet costs one
@@ -404,7 +402,7 @@ exit 1
 
 ```
 
-（2279 バイト / 61 行 / SHA-256 `6d7aa6d2304a1952053831ad8ce48582a10daad0679e642942c99bdfd9b5c714`）
+（2235 バイト / 60 行 / SHA-256 `d121b24b45c4fca8339a29e420c15f7f347e06b5e3dee952bc713c899a4ed52d`）
 
 ## B. プリミティブの実証ツール
 
@@ -413,7 +411,6 @@ exit 1
 ゲート（`ION_IOC_PHYS`）が読み取り専用ではなくテスト兼書き込みであることの自己証明。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k138: the gate is a test-AND-write, so aim it only at pages we own.
  *
  * What actually happened, from the panic logs:
@@ -675,14 +672,13 @@ int main(void){
 
 ```
 
-（10209 バイト / 259 行 / SHA-256 `84c3dbb191bf4bc2b5bfbc1136ae84b13622e09c3abad1fe1c652b588691d16a`）
+（10161 バイト / 258 行 / SHA-256 `34d36dadc535fc4316114c3cbb72caea153f24b89c6076ab8240c9b4becab6f6`）
 
 ### `src/tools/k126.c`
 
 IOVA → ケーパビリティ対応表の実測。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k126: CAP_SYS_ADMIN is reachable after all - and it is the strongest one available.
  *
  * For many rounds the store value was treated as fixed at 0x80000000, so the only
@@ -850,14 +846,13 @@ int main(void){
 
 ```
 
-（7546 バイト / 165 行 / SHA-256 `5bad7ceb1c4084558c7eb9a797b407f28bd1ba53cd9778445348aa36f20850ad`）
+（7498 バイト / 164 行 / SHA-256 `d89a18cfc9bc643deff94a07167a471cb63c3cced246ef7750330efed4fa2f83`）
 
 ### `src/tools/k145.c`
 
 cred の発見と `CAP_SYS_MODULE` 付与（`capget` で自己確認）。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k145: the run that ends it. Same scan as k144, plus the step k144 forgot.
  *
  * k144 proved the write works. Its log ends with
@@ -1093,14 +1088,13 @@ int main(void){
 
 ```
 
-（8995 バイト / 233 行 / SHA-256 `32878a34e4d44d44e9f7a4d57df7085fab750bff51a3aecfb3728e5db5d93965`）
+（8947 バイト / 232 行 / SHA-256 `405890a38a7cfa71bdd35ab55bab3499b14e98cce581e22eab7f7c990dbe5753`）
 
 ### `src/tools/k169.c`
 
 8 個のケーパビリティを実際に呼んで拒否されることを確認。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k169: locate the credential while the ION buffer count is still small, then grow it.
  *
  * The empirical rule from the last ten runs is exact:
@@ -1404,14 +1398,13 @@ int main(void){
 
 ```
 
-（12177 バイト / 301 行 / SHA-256 `5f9c46ae4f5199d04802b45a4941b570c58915947b524f7bf4464c9f9ddf4ad8`）
+（12129 バイト / 300 行 / SHA-256 `5e3a371e63c552699476e74cfeb3aee3fd1045f2655997dfabf839b5cb6365d4`）
 
 ### `src/tools/k37.c`
 
 `-EFAULT` の発生源が `rw_copy_check_uvector` の入口 `access_ok` であることの証明。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k37: the -EFAULT is raised at syscall ENTRY, not inside the pipe code.
  *
  * Read from fs/read_write.c rw_copy_check_uvector, which every readv/writev
@@ -1527,14 +1520,13 @@ int main(void){
 
 ```
 
-（4631 バイト / 113 行 / SHA-256 `f8839a931b0f4a85cfc0450c94f5a1873f598421957345170e127535eee663e8`）
+（4583 バイト / 112 行 / SHA-256 `06dcdbfe860f000f464c6eec1f33fb3fa5c7d23c49b3cf0f5e77dc4db3c47717`）
 
 ### `src/tools/k42.c`
 
 `remove_wait_queue` の spin unlock が `chunk+0x48` に `0x00010001` を書くことの数値証明。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k42: discriminate between "iov[4].len became 65537" and "it stayed 0".
  *
  * The reason every previous run could not tell them apart is arithmetic:
@@ -1841,7 +1833,7 @@ int main(int argc, char **argv){
 
 ```
 
-（11708 バイト / 304 行 / SHA-256 `3f1e01ab0724301077e5caf2f58d329a4f1a17dfb68af8e5f190eb14bfad7946`）
+（11660 バイト / 303 行 / SHA-256 `044f9fb6fc729415e7ba8ca8d1c3e865791509f36e7e21da995cc3d2d3685d21`）
 
 ## C. カーネルモジュール
 
@@ -1850,7 +1842,6 @@ int main(int argc, char **argv){
 root 化モジュール。`commit_creds(prepare_kernel_cred(NULL))` + `selinux_enforcing=0` + `/proc/myroot`。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * myroot.c - loadable kernel module for 3.10.33 / aarch64 (TAB-A03-BR2).
  *
@@ -1990,14 +1981,13 @@ module_exit(myroot_exit);
 
 ```
 
-（4709 バイト / 137 行 / SHA-256 `a0450127b3ac1cd90bece27d737459cb6554f2d4153accf352e9369305582a8c`）
+（4661 バイト / 136 行 / SHA-256 `748dc2e18b84b0f63e0f53e86ef4bb0b93477d3c733427601ec523760677bb96`）
 
 ### `src/module/Makefile`
 
 `KDIR` を受け取る out-of-tree ビルド。
 
 ```makefile
-# SPDX-License-Identifier: GPL-3.0-or-later
 # out-of-tree build of src/module against a vendor kernel tree
 #
 # The kernel tree must be configured and prepared for external modules
@@ -2026,7 +2016,7 @@ endif
 
 ```
 
-（865 バイト / 26 行 / SHA-256 `503e6b07527717a06340ba77e80321a80facde16f42ae40703108fa9d8790705`）
+（821 バイト / 25 行 / SHA-256 `07773cfa619cd36363f0f3dc34086e84f43b3d3e338cf4859632f8630de92deb`）
 
 ## D. `/system` 書き込みと永続化
 
@@ -2035,7 +2025,6 @@ endif
 `BLKROSET(0)` + `MS_REMOUNT` による `/system` の読み書き化の実証。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* errno 13 is EACCES, not EPERM: do_remount_sb returns -EACCES when
  * bdev_read_only(sb->s_bdev). So clear the block device's read-only flag with
  * BLKROSET(0) on the same device and retry immediately, in one process. */
@@ -2086,14 +2075,13 @@ int main(void){
 
 ```
 
-（1879 バイト / 48 行 / SHA-256 `b25cf023dd6be2469b97e2085a57a8c624ec3c4ee8a9cc547121d37b1aa4d443`）
+（1831 バイト / 47 行 / SHA-256 `5d260bf9fac8174d53e6658c8f4af6a03e8b2fe3f429e5f919f0b30047034c74`）
 
 ### `src/tools/hook5.c`
 
 `calibinit.sh`（init ドメイン）への起動フック設置。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Every service without a seclabel line runs in the init domain, and the domain is
  * chosen by the FILE's label, not by the service. kinitlog.sh ran as kinitlog:s0
  * because /system/bin/kinitlog.sh carries u:object_r:kinitlog_exec:s0. calibinit.sh
@@ -2161,14 +2149,13 @@ int main(void){
 
 ```
 
-（2748 バイト / 65 行 / SHA-256 `33ea17b3afac18efdf7e49478b107fba4d80319d063e7ba2014a798b3f4d9ec0`）
+（2700 バイト / 64 行 / SHA-256 `1734f9b42a9dd22a3bad22bfd690c15a8a1dd6de86c7558abf4d66596851d912`）
 
 ### `src/tools/install_hook.c`
 
 静的ローダを使ったフック設置の別実装。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Install the boot hook with a static loader, because insmod is a symlink to the
  * broken toolbox binary. Two files change on /system:
  *   /system/lib/modules/myroot.ko     the module
@@ -2242,14 +2229,13 @@ int main(void){
 
 ```
 
-（3115 バイト / 71 行 / SHA-256 `7c592eea63b0055bdfa28f4c6c867fe2641da7b3c5313143e9c0dc061c4d8103`）
+（3067 バイト / 70 行 / SHA-256 `d9c05f19c118b14fd9db1da912e6f87f6c75760f19e31c0b3e48dcb435278bdd`）
 
 ### `src/tools/recov.c`
 
 recovery / misc による復旧経路の検証。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Before touching flash, establish that recovery is reachable. Two things decide it:
  * the misc partition's bootloader message (which tells init to enter recovery) and
  * whether the bootloader honours it. So: inspect misc, then read it back unchanged. */
@@ -2316,14 +2302,13 @@ int main(void){
 
 ```
 
-（2570 バイト / 64 行 / SHA-256 `f81d15e5abad90b7db5f39bc2334b8951ccdd0eeb535a2892916d41ea231e111`）
+（2522 バイト / 63 行 / SHA-256 `e1db31434da4db005420adffaaebd74ff7e86bc15c21cfe669be807959bf05d2`）
 
 ### `src/tools/modload.c`
 
 `init_module(2)` を直接呼ぶ静的ローダ（`insmod` が使えないため）。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* insmod is a toolbox symlink and toolbox is broken on this build, so the boot hook
  * cannot rely on it. This is a static loader: it calls init_module directly. */
 #define _GNU_SOURCE
@@ -2362,7 +2347,7 @@ int main(int argc, char **argv){
 
 ```
 
-（1426 バイト / 36 行 / SHA-256 `1a1383a4d4965da83a84f1fac6300f1173e1126296807e4ae9d3c2776956cbed`）
+（1378 バイト / 35 行 / SHA-256 `6f0a3b3a2323694c033b214bab0db8cb89bb1dab4f117416e7115312540c2d9a`）
 
 ## E. 検証ツール
 
@@ -2371,7 +2356,6 @@ int main(int argc, char **argv){
 永続化されたファイルと権限の確認。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -2401,14 +2385,13 @@ int main(void){
 
 ```
 
-（978 バイト / 27 行 / SHA-256 `89c78eca86800c7ca356dcb3aafca8c9cffab0d58c332f6449e2476a52af7208`）
+（930 バイト / 26 行 / SHA-256 `ac82494d0ecb1a289e2db56ece6b63f549acaad585d109b7002a7a8ddc9e4f71`）
 
 ### `src/tools/lsx.c`
 
 `/system` 上のファイル存在とラベルの確認。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -2444,14 +2427,13 @@ int main(void){
 
 ```
 
-（1258 バイト / 33 行 / SHA-256 `82de12f68b25a0ea3dacdb1841918460e49a140e025f62abffabed01ee1ebb7b`）
+（1210 バイト / 32 行 / SHA-256 `7588a66206876d7a9bbaeed4ffe78f4d8ba30c9213019dcb83a6250b621833c9`）
 
 ### `src/tools/gtest.c`
 
 ゲートの表現力の限界（fd 番号しか認識しない）の実測。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Verify the narrowed gate: plant the value 4 in a buffer we own, then ask the gate
  * about that buffer's physical address. If the gate does not pass, the narrowing is
  * broken and any "0 stores" result is meaningless. */
@@ -2565,7 +2547,7 @@ int main(void){
 
 ```
 
-（4672 バイト / 111 行 / SHA-256 `51893feb2c6f40c9ed20863f2dae96fd449c8f90b094ecfc71ad769f2c7be278`）
+（4624 バイト / 110 行 / SHA-256 `6303607fb70976cb2f1b3da14e19d081ba5c2f0a4776f51f8f05d5db113134fb`）
 
 ## F. binder UAF の参照実装（QEMU 用）
 
@@ -2574,7 +2556,6 @@ int main(void){
 リーク → task_struct → cred 書き換えの完全チェーン。QEMU で 3/3 成功した版。実機では使わない。
 
 ```c
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -3429,7 +3410,7 @@ int main(int argc, char **argv){
 
 ```
 
-（36935 バイト / 852 行 / SHA-256 `2c67a1559f0de4b3cb7679eab95cc288e8f031f735d91b6c48314b411dc441fb`）
+（36887 バイト / 851 行 / SHA-256 `209a10a9373ffa638e1e3256e453095dca5e03c4e3d70fb85c9506896fe20aa3`）
 
 ---
 

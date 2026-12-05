@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k126: CAP_SYS_ADMIN is reachable after all - and it is the strongest one available.
  *
  * For many rounds the store value was treated as fixed at 0x80000000, so the only

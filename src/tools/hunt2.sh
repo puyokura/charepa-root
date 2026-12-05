@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: GPL-3.0-or-later
 # hunt2.sh - walk the address space one window at a time until k178 reports win=1.
 #
 # Each window is a separate k178 process, so a window that kills the tablet costs one

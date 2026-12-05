@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k138: the gate is a test-AND-write, so aim it only at pages we own.
  *
  * What actually happened, from the panic logs:

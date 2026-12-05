@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* k37: the -EFAULT is raised at syscall ENTRY, not inside the pipe code.
  *
  * Read from fs/read_write.c rw_copy_check_uvector, which every readv/writev

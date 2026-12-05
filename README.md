@@ -141,20 +141,3 @@ sudo の有無を切り替える。
 ホストは SSH 越しの Linux（adb は `sudo -n adb`）、クロスコンパイルは
 `aarch64-linux-gnu-gcc 14.2.0 -static -O2`。QEMU には同じベンダーカーネルを
 起動して検証した（本文 4.9 節）。
-
-## ライセンス
-
-**GPL-3.0-or-later**。`LICENSE` に全文、各ソースの先頭に
-`SPDX-License-Identifier: GPL-3.0-or-later` を置いてある。同梱の
-`src/prebuilt/myroot.ko` も同じ条件で配布する。
-
-GPL を選んだ理由は、同梱物の性質にある。`myroot.ko` は Linux カーネル向けの
-モジュールで、`MODULE_LICENSE("GPL")` を宣言し、`kallsyms_lookup_name` などの
-カーネルシンボルを解決して動く。カーネルとモジュールの関係は GPL 系で扱うのが
-前提になっており、MIT のような許諾的ライセンスでは、配布物全体の条件が
-モジュールの宣言と食い違う。
-
-GPL-3.0 は GPL-2.0 へのアップグレードを許す条項を含むため、Linux カーネル
-（GPL-2.0-only）と組み合わせる利用者も、モジュール部分を
-`GPL-3.0-or-later` のまま扱える。`or-later` を付けたのはそのためで、
-版を固定するとカーネル側と両立しない使い方が生じる。

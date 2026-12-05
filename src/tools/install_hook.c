@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Install the boot hook with a static loader, because insmod is a symlink to the
  * broken toolbox binary. Two files change on /system:
  *   /system/lib/modules/myroot.ko     the module

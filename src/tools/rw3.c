@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* errno 13 is EACCES, not EPERM: do_remount_sb returns -EACCES when
  * bdev_read_only(sb->s_bdev). So clear the block device's read-only flag with
  * BLKROSET(0) on the same device and retry immediately, in one process. */

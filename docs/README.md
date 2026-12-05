@@ -7,7 +7,7 @@ BR2 の記録は後続の実測である。
 | ファイル | 行 | バイト | 内容 |
 | --- | ---: | ---: | --- |
 | `charepa-root-full-story.md` | 3,548 | 155,017 | 全過程記録。20 章＋付録 |
-| `charepa-root-source-code.md` | 3,523 | 140,393 | `src/` のソース全文（19 ファイル、SHA-256 付き） |
+| `charepa-root-source-code.md` | 3,504 | 139,489 | `src/` のソース全文（19 ファイル、SHA-256 付き） |
 | `br2-compatibility.md` | 173 | 8,349 | BR2 での実測と、未検証で残る項目 |
 
 ## どこから読むか
