@@ -75,19 +75,26 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 | --- | --- | --- |
 | 製品 | チャレンジタッチ / チャレンジパッド2 | 筐体・fingerprint |
 | 型番 | TAB-A03-BR2 | `ro.product.model` |
+| ブランド | `benesse` | `ro.product.brand` |
 | ビルド番号 | `02.04.000 release-keys` | `ro.build.display.id` |
+| ビルド日時 | 2019-11-25 21:32:55 JST | `ro.build.date` |
+| fingerprint | `benesse/TAB-A03-BR2/TAB-A03-BR2:5.1/02.04.000/02.04.000.20191125.213021:user/release-keys` | `ro.build.fingerprint` |
+| セキュリティパッチ | `2018-03-05` | `ro.build.version.security_patch` |
 | USB ID | `0bb4:4e16` (HTC 割当、SoC は Marvell) | `lsusb` |
 | シリアル | 本文では `ADB-SERIAL` と伏せる（実測値は接続した 1 台のもの） | `ro.serialno` |
 | OS | Android 5.1 (API 22) | `getprop` |
-| カーネル | `3.10.33 #2 SMP PREEMPT` / 2019-11-25 build | `/proc/version` |
-| SoC | Marvell PXA1928 (Cortex-A53, ARMv8.0, part `0xd03`) | `/proc/cpuinfo` |
+| カーネル | `3.10.33 #2 SMP PREEMPT`、`builduser@BuildPC`、gcc 4.9.x-google、2019-11-25 22:24:06 JST | `/proc/version` |
+| SoC | Marvell PXA1928 (Cortex-A53, ARMv8.0, part `0xd03`)、`ro.hardware=pxa1928`、`ro.board.platform=mrvl` | `/proc/cpuinfo`, `getprop` |
 | メモリ | 1,973,852 kB（約 1.88 GiB） | `/proc/meminfo` |
 | 物理 RAM | `0x01000000`–`0x7fffffff` | `/proc/iomem` |
-| フラッシュ | `mmcblk0`、全 18 パーティション（12.1 節） | `/proc/partitions` |
+| カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f`、crash kernel `0x08140000` | `/proc/iomem` |
+| フラッシュ | `mmcblk0` 15,267,840 ブロック（約 14.5 GiB）、全 18 パーティション（12.1 節） | `/proc/partitions` |
+| マウント | `/system` `/data` `/cache` は ext4、`/system` は `rw` | `mount` |
 | 初期権限 | uid 2000 (`shell`), `CapEff=0` | `id`, `/proc/self/status` |
-| SELinux | Enforcing (`u:r:shell:s0`) | `getenforce` |
-| ビルド | `user` / `release-keys`, `ro.secure=1`, `ro.debuggable=0` | `getprop` |
-| オンライン CPU | cpu0 のみ（`/sys/devices/system/cpu/online` = `0`） | sysfs |
+| SELinux | 起動直後 `Enforcing` (`u:r:shell:s0`) | `getenforce` |
+| ビルド | `user` / `release-keys`, `ro.secure=1`, `ro.debuggable=0`, `ro.adb.secure=1` | `getprop` |
+| オンライン CPU | `0`（cpu0 のみ） | `/sys/devices/system/cpu/online` |
+| 存在する CPU | `0-3`（4 コア） | `/sys/devices/system/cpu/present` |
 
 CPU が 1 コアしかオンラインでないことは、以降のすべての競合設計に効く。
 SLUB の per-CPU フリーリストは実質 1 本しかなく、「同じ CPU で free → alloc」は

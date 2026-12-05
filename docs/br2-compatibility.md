@@ -32,7 +32,7 @@ BS との差はビルド番号とカーネルのビルド日時だけ。`System 
 
 ## コードが固定している値
 
-`charepa-apk/jni/charepa.c` から抽出した。右列は BR2 で実測した結果。
+`charepa-apk` の実装から抽出した値で、その実装は現在このリポジトリに無い。右列は BR2 で実測した結果である。同じ値は `src/tools/k178.c` が使う。
 
 | 依存 | 値 | BR2 での結果 |
 | --- | --- | --- |
@@ -143,6 +143,6 @@ service calibinit /system/bin/calibinit.sh
 
 ## 結論
 
-**BR2 で root が取れ、再起動を越えて永続化することを実測した。** BS と同じ APK 1 個で通る。`validate` も同じく PASS。
+**BR2 で root が取れ、再起動を越えて永続化することを実測した。** BS と同じ手順で通る。
 
-`charepa-apk/tools/br2_verify.sh` は 5 段階を実測する。最初の `validate` は副作用が無く、ここで落ちれば固定値の前提が崩れていると分かる。
+`src/tools/hunt2.sh` は窓を順に回すハンターで、`k178` の窓を実測で決める。

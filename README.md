@@ -15,15 +15,13 @@ uid 2000 (shell, CapEff=0)  ->  uid 0, CapEff=0000001fffffffff, enforce=0
 ## 中身
 
 ```
-docs/charepa-root-full-story.md     全過程記録（20 章、3,541 行）
+docs/charepa-root-full-story.md     全過程記録（20 章、3,548 行）
 docs/charepa-root-source-code.md    src/ のソース全文（SHA-256 付き）
 docs/br2-compatibility.md           BR2 の実測値と、未検証で残る項目
-docs/app-only-root.md               アプリ単独での初回 root が成立しない理由（実測）
 docs/README.md                      章立てと読み方
 src/tools/                          実機・QEMU で使ったツール 16 本
 src/module/                         root 化モジュールのソースと Makefile
 src/prebuilt/myroot.ko              実際に動かしたモジュール（156,576 バイト）
-charepa-apk/                        APK 1 個で root を取る実装（下記）
 Makefile                            make tools / make module KDIR=...
 ```
 
@@ -36,60 +34,33 @@ Makefile                            make tools / make module KDIR=...
 | 項目 | 値 | 読んだ機種 |
 | --- | --- | --- |
 | 型番 (`ro.product.model`) | `TAB-A03-BS` / `TAB-A03-BR2` | BS・BR2 |
+| ブランド (`ro.product.brand`) | `benesse` | BR2 |
 | USB ID | `0bb4:4e16`（HTC 割当、SoC は Marvell） | BS・BR2 |
 | OS | Android 5.1（API 22） | BS・BR2 |
-| カーネル | `3.10.33 #2 SMP PREEMPT` | BS・BR2 |
-| カーネルのビルド日時 | BS 2019-05-31 / BR2 2019-11-25 | BS・BR2 |
+| カーネル | `3.10.33 #2 SMP PREEMPT`、`builduser@BuildPC`、gcc 4.9.x-google | BS・BR2 |
+| カーネルのビルド日時 | BS 2019-05-31 / BR2 2019-11-25 22:24:06 JST | BS・BR2 |
 | 物理 RAM (`/proc/iomem`) | `0x01000000`–`0x7fffffff` | BS・BR2 |
 | 初期権限 | uid 2000 (`shell`)、`CapEff=0` | BS・BR2 |
-| SELinux（起動直後） | `Enforcing` | BS・BR2 |
+| 起動直後の SELinux | `Enforcing` | BS・BR2 |
 | ビルド種別 | `user` / `release-keys` | BR2 |
 | ビルド番号 (`ro.build.display.id`) | `02.04.000 release-keys` | BR2 |
+| ビルド日時 (`ro.build.date`) | 2019-11-25 21:32:55 JST | BR2 |
+| fingerprint | `benesse/TAB-A03-BR2/TAB-A03-BR2:5.1/02.04.000/02.04.000.20191125.213021:user/release-keys` | BR2 |
+| セキュリティパッチ | `2018-03-05` | BR2 |
 | `ro.secure` / `ro.debuggable` / `ro.adb.secure` | `1` / `0` / `1` | BR2 |
-| SoC | Marvell PXA1928、Cortex-A53、ARMv8.0、part `0xd03` | BR2 |
+| SoC (`ro.hardware` / `ro.board.platform`) | `pxa1928` / `mrvl`、PXA1928、Cortex-A53、part `0xd03` | BR2 |
 | `MemTotal` | 1,973,852 kB | BR2 |
-| カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f` | BR2 |
-| フラッシュ | `mmcblk0`、全 18 パーティション（`system` p16 / `boot` p15 / `recovery` p7） | BR2 |
-| オンライン CPU | cpu0 のみ | BR2 |
+| カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f`、crash kernel `0x08140000` | BR2 |
+| フラッシュ | `mmcblk0` 15,267,840 ブロック（約 14.5 GiB）、18 パーティション（`system` p16 / `boot` p15 / `recovery` p7） | BR2 |
+| オンライン CPU | `0`（cpu0 のみ） | BR2 |
+| 存在する CPU | `0-3`（4 コア） | BR2 |
+| マウント | `/system` `/data` `/cache` は ext4、`/system` は `rw` | BR2 |
 
-同じ APK が両方で通る根拠は、上の「BS・BR2」の一致と、`struct cred` の配置が
+`k178` が両機種で通用する根拠は、上の「BS・BR2」の一致と、`struct cred` の配置が
 両機種で同じカーネル版に由来することにある（`docs/br2-compatibility.md`）。
 
 シリアルは本文では `ADB-SERIAL` と伏せる。スクリプトは `ADB_SERIAL` 環境変数で
 受け取る。
-
-## APK（`charepa-apk/`）
-
-上の記録とは別に、**インストールした APK だけで root を取る**実装を同じリポジトリに置いてある。
-TAB-A03-BS と TAB-A03-BR2 の両方で実測した。
-
-**この APK は未完成である。** 初回 root は `run-as` の 1 コマンドを要し、フックのない
-端末をアプリ単独で root にすることはできない。残る欠落は `charepa-apk/README.md` の
-"This APK is not finished" に列挙してある。
-
-```
-charepa-apk/charepa.apk             出荷物。709,287 バイト、v1/v2/v3 署名済み
-charepa-apk/jni/charepa.c           チェーン本体（ION 書き込み→cred→AVC→hook 設置）
-charepa-apk/jni/bootpayload.c       起動時に init ドメインで走る payload
-charepa-apk/prebuilt/myroot.ko      モジュール（上のものと同じ 507ebb47...）
-charepa-apk/tools/br2_verify.sh     BR2 用の 5 段階検証（他機種は拒否）
-charepa-apk/tools/consistency.sh    既定値・同梱物・参照パスの整合性検査
-```
-
-実測したこと（`charepa-apk/README.md` に根拠付き）:
-
-- 素の端末に APK だけを入れて `all` を実行し、`init_module rc=0` → `/proc/myroot` → `uid=0`
-- 再起動後も payload が `u:r:init:s0` で走り root が復帰（フック設置後に見た再起動 4 回すべて）
-- アプリを `pm uninstall` した後も root は残る
-- CI が APK をビルド・署名し、その成果物も端末で動作を確認
-
-USB が切れただけの場合は再起動していないので、payload は走らない。そのとき確かめられるのは「モジュールが残っていて root が使える」ことで、永続化の証拠にはならない。この 2 つは区別して書いてある。
-
-BR2 でも同じ APK で root を取得し、再起動 2 回とアプリ削除後の再起動で復帰した。
-`docs/br2-compatibility.md` に、実測値と、未検証のまま残る項目を分けて書いてある。
-
-実験の生データ（`k1`〜`k178` の 168 本、`b*` の 81 本、ログ、33MB のカーネルリーク）と、
-他者の公開物から落とした調査メモは含めていない。
 
 ## 到達に必要だった 4 つの条件
 
@@ -166,7 +137,7 @@ sudo の有無を切り替える。
 
 ## 環境
 
-対象は手元の実機 1 台で、シリアルは本文でも伏せてある。
+対象は実機 2 台で、シリアルは本文でも伏せてある。
 ホストは SSH 越しの Linux（adb は `sudo -n adb`）、クロスコンパイルは
 `aarch64-linux-gnu-gcc 14.2.0 -static -O2`。QEMU には同じベンダーカーネルを
 起動して検証した（本文 4.9 節）。
@@ -175,7 +146,7 @@ sudo の有無を切り替える。
 
 **GPL-3.0-or-later**。`LICENSE` に全文、各ソースの先頭に
 `SPDX-License-Identifier: GPL-3.0-or-later` を置いてある。同梱の
-`src/prebuilt/myroot.ko` と `charepa-apk/charepa.apk` も同じ条件で配布する。
+`src/prebuilt/myroot.ko` も同じ条件で配布する。
 
 GPL を選んだ理由は、同梱物の性質にある。`myroot.ko` は Linux カーネル向けの
 モジュールで、`MODULE_LICENSE("GPL")` を宣言し、`kallsyms_lookup_name` などの
