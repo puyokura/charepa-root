@@ -31,14 +31,14 @@
 | `src/tools/k138.c` | 10153 | 258 | `af013d2d7a937d69` |
 | `src/tools/k126.c` | 7490 | 164 | `f7ee71af91620c76` |
 | `src/tools/k145.c` | 8917 | 232 | `052a9534144e2819` |
-| `src/tools/k169.c` | 12113 | 302 | `1bd2e037d1e21828` |
-| `src/tools/k37.c` | 4575 | 112 | `e3f99bfcee4173fd` |
+| `src/tools/k169.c` | 12182 | 303 | `c0afff17be39ca4d` |
+| `src/tools/k37.c` | 4632 | 113 | `c8e8379cdf644220` |
 | `src/tools/k42.c` | 11653 | 303 | `2069e20b674cbf6b` |
 | `src/module/myroot.c` | 4882 | 139 | `905610f0884fe153` |
 | `src/module/Makefile` | 821 | 25 | `07773cfa619cd363` |
 | `src/tools/rw3.c` | 1831 | 47 | `5d260bf9fac8174d` |
-| `src/tools/hook5.c` | 4400 | 98 | `163fa776c04b91e6` |
-| `src/tools/install_hook.c` | 3747 | 84 | `bbd26c98404e1677` |
+| `src/tools/hook5.c` | 4572 | 101 | `6cf14a036024576c` |
+| `src/tools/install_hook.c` | 3899 | 87 | `12d9606d271af587` |
 | `src/tools/recov.c` | 2512 | 63 | `bfc9c5cbbe9908cc` |
 | `src/tools/modload.c` | 2101 | 50 | `5a95e4a8c6856f04` |
 | `src/tools/chk.c` | 930 | 26 | `ac82494d0ecb1a28` |
@@ -1383,7 +1383,8 @@ int main(void){
                 char *mod = malloc(1 << 20);
                 ssize_t got = read(fd, mod, 1 << 20);
                 close(fd);
-                dup2(bfd[16], 0); gate(mycred + 52);
+                if (dup2(bfd[16], 0) < 0) say("  dup2 failed errno=%d\n", errno);
+                else gate(mycred + 52);
                 errno = 0;
                 long rc = syscall(105, mod, (unsigned long)got, "");
                 say("  real module rc=%ld errno=%d\n", rc, errno);
@@ -1401,7 +1402,7 @@ int main(void){
 
 ```
 
-（12113 バイト / 302 行 / SHA-256 `1bd2e037d1e218289b66414ab36728219554a84d8537c23acedfc4c1ac4d9067`）
+（12182 バイト / 303 行 / SHA-256 `c0afff17be39ca4d3c5f2bb97a01eb151ac2312cbb62acd80021207c7824d069`）
 
 ### `src/tools/k37.c`
 
@@ -1488,7 +1489,8 @@ int main(void){
 
     int dn = open("/dev/null", O_WRONLY);
     int dz = open("/dev/zero", O_RDONLY);
-    int pp[2]; pipe(pp);
+    int pp[2];
+    if (pipe(pp) != 0){ say("pipe errno=%d\n", errno); return 0; }
     say("/dev/null=%d /dev/zero=%d pipe=%d,%d page=%p\n", dn, dz, pp[0], pp[1], (void*)pg);
 
     struct { const char *what; int fd; u64 addr; size_t len; int rd; } T[] = {
@@ -1523,7 +1525,7 @@ int main(void){
 
 ```
 
-（4575 バイト / 112 行 / SHA-256 `e3f99bfcee4173fdd7b4e793f9796f03ee06771023973ffa6ba3797305e250b7`）
+（4632 バイト / 113 行 / SHA-256 `c8e8379cdf644220602806a9bd5e44b0e5d4ad8c3a5bedd6c0f28e1ed5545d8a`）
 
 ### `src/tools/k42.c`
 
@@ -2145,7 +2147,8 @@ int main(void){
         fprintf(o,"remount: %s\n",strerror(errno));close(b);fclose(o);return 1;}
     fprintf(o,"/system rw\n");
 
-    mkdir("/system/lib/modules",0755);
+    if(mkdir("/system/lib/modules",0755)!=0 && errno!=EEXIST)
+        fprintf(o,"  mkdir modules: %s\n",strerror(errno));
     if(cp("/data/local/tmp/myroot.ko","/system/lib/modules/myroot.ko",0644)!=0 ||
        cp("/data/local/tmp/modload","/system/lib/modules/rootload",0750)!=0){
         fprintf(o,"copy failed; aborting without hook\n");
@@ -2175,7 +2178,9 @@ int main(void){
     if(f<0) fprintf(o,"  write: %s\n",strerror(errno));
     else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
            if(fsync(f)!=0) fprintf(o,"  fsync calibinit.sh: %s\n",strerror(errno));
-           close(f); chmod("/system/bin/calibinit.sh",0755);
+           close(f);
+           if(chmod("/system/bin/calibinit.sh",0755)!=0)
+               fprintf(o,"  chmod calibinit.sh: %s\n",strerror(errno));
            fprintf(o,"  wrote calibinit.sh (%zu bytes)\n",strlen(sh)); }
     struct stat st;
     if(stat("/system/bin/calibinit.sh",&st)==0)
@@ -2189,7 +2194,7 @@ int main(void){
 
 ```
 
-（4400 バイト / 98 行 / SHA-256 `163fa776c04b91e6c090383085a5b9a53aeb752909d5324d06d1514b47647696`）
+（4572 バイト / 101 行 / SHA-256 `6cf14a036024576c4551f652deee4303f318466cd274586d6c1da6ef71a13777`）
 
 ### `src/tools/install_hook.c`
 
@@ -2230,7 +2235,8 @@ static int cp(const char *s,const char *d,mode_t m){
         close(in); close(out); return -1; }
     if(fsync(out)!=0){ fprintf(o,"  %s: fsync: %s\n",d,strerror(errno));
         close(in); close(out); return -1; }
-    close(in); close(out); chmod(d,m);
+    close(in); close(out);
+    if(chmod(d,m)!=0) fprintf(o,"  %s: chmod: %s\n",d,strerror(errno));
     fprintf(o,"  %s -> %s (%ld bytes mode %o)\n",s,d,t,m&07777);
     return 0;
 }
@@ -2262,7 +2268,9 @@ int main(void){
       if(f<0) fprintf(o,"  kinitlog.sh: %s\n",strerror(errno));
       else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
              if(fsync(f)!=0) fprintf(o,"  fsync kinitlog.sh: %s\n",strerror(errno));
-             close(f); chmod("/system/bin/kinitlog.sh",0755);
+             close(f);
+             if(chmod("/system/bin/kinitlog.sh",0755)!=0)
+                 fprintf(o,"  chmod kinitlog.sh: %s\n",strerror(errno));
              fprintf(o,"  wrote /system/bin/kinitlog.sh (%zu bytes)\n",strlen(sh)); } }
 
     struct stat st;
@@ -2283,7 +2291,7 @@ int main(void){
 
 ```
 
-（3747 バイト / 84 行 / SHA-256 `bbd26c98404e167792d79f2e5845fad430a940f9c8626d63240c2512ab7ecd8e`）
+（3899 バイト / 87 行 / SHA-256 `12d9606d271af58710c2a15290ce2cced1873b08d7f19d6c767f038e890c925c`）
 
 ### `src/tools/recov.c`
 

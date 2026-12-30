@@ -55,7 +55,8 @@ int main(void){
         fprintf(o,"remount: %s\n",strerror(errno));close(b);fclose(o);return 1;}
     fprintf(o,"/system rw\n");
 
-    mkdir("/system/lib/modules",0755);
+    if(mkdir("/system/lib/modules",0755)!=0 && errno!=EEXIST)
+        fprintf(o,"  mkdir modules: %s\n",strerror(errno));
     if(cp("/data/local/tmp/myroot.ko","/system/lib/modules/myroot.ko",0644)!=0 ||
        cp("/data/local/tmp/modload","/system/lib/modules/rootload",0750)!=0){
         fprintf(o,"copy failed; aborting without hook\n");
@@ -85,7 +86,9 @@ int main(void){
     if(f<0) fprintf(o,"  write: %s\n",strerror(errno));
     else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
            if(fsync(f)!=0) fprintf(o,"  fsync calibinit.sh: %s\n",strerror(errno));
-           close(f); chmod("/system/bin/calibinit.sh",0755);
+           close(f);
+           if(chmod("/system/bin/calibinit.sh",0755)!=0)
+               fprintf(o,"  chmod calibinit.sh: %s\n",strerror(errno));
            fprintf(o,"  wrote calibinit.sh (%zu bytes)\n",strlen(sh)); }
     struct stat st;
     if(stat("/system/bin/calibinit.sh",&st)==0)

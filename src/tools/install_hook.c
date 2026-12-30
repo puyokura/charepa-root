@@ -32,7 +32,8 @@ static int cp(const char *s,const char *d,mode_t m){
         close(in); close(out); return -1; }
     if(fsync(out)!=0){ fprintf(o,"  %s: fsync: %s\n",d,strerror(errno));
         close(in); close(out); return -1; }
-    close(in); close(out); chmod(d,m);
+    close(in); close(out);
+    if(chmod(d,m)!=0) fprintf(o,"  %s: chmod: %s\n",d,strerror(errno));
     fprintf(o,"  %s -> %s (%ld bytes mode %o)\n",s,d,t,m&07777);
     return 0;
 }
@@ -64,7 +65,9 @@ int main(void){
       if(f<0) fprintf(o,"  kinitlog.sh: %s\n",strerror(errno));
       else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
              if(fsync(f)!=0) fprintf(o,"  fsync kinitlog.sh: %s\n",strerror(errno));
-             close(f); chmod("/system/bin/kinitlog.sh",0755);
+             close(f);
+             if(chmod("/system/bin/kinitlog.sh",0755)!=0)
+                 fprintf(o,"  chmod kinitlog.sh: %s\n",strerror(errno));
              fprintf(o,"  wrote /system/bin/kinitlog.sh (%zu bytes)\n",strlen(sh)); } }
 
     struct stat st;

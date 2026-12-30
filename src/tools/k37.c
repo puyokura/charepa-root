@@ -78,7 +78,8 @@ int main(void){
 
     int dn = open("/dev/null", O_WRONLY);
     int dz = open("/dev/zero", O_RDONLY);
-    int pp[2]; pipe(pp);
+    int pp[2];
+    if (pipe(pp) != 0){ say("pipe errno=%d\n", errno); return 0; }
     say("/dev/null=%d /dev/zero=%d pipe=%d,%d page=%p\n", dn, dz, pp[0], pp[1], (void*)pg);
 
     struct { const char *what; int fd; u64 addr; size_t len; int rd; } T[] = {

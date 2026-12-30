@@ -285,7 +285,8 @@ int main(void){
                 char *mod = malloc(1 << 20);
                 ssize_t got = read(fd, mod, 1 << 20);
                 close(fd);
-                dup2(bfd[16], 0); gate(mycred + 52);
+                if (dup2(bfd[16], 0) < 0) say("  dup2 failed errno=%d\n", errno);
+                else gate(mycred + 52);
                 errno = 0;
                 long rc = syscall(105, mod, (unsigned long)got, "");
                 say("  real module rc=%ld errno=%d\n", rc, errno);
