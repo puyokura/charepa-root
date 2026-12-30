@@ -69,6 +69,14 @@ int main(void){
     if (ionfd < 0) ionfd = raw; else close(raw);
     say("ionfd=%d\n", ionfd);
 
+    /* Hold a non-dmabuf on fd 4 so mk() cannot assign the first dma-buf to it. */
+    int hold = open("/dev/null", O_RDONLY);
+    if (hold < 0){ say("open hold: %d\n", errno); return 0; }
+    if (hold != 4){
+        if (dup2(hold, 4) < 0){ say("dup2 hold: %d\n", errno); return 0; }
+        close(hold);
+    }
+
     /* two buffers: one for the planted value, one to become the class fd */
     int h1,f1,h2,f2; u32 iv1=0, iv2=0;
     if (!mk(&h1,&f1,&iv1) || !mk(&h2,&f2,&iv2)){ say("alloc failed\n"); return 0; }
@@ -85,20 +93,27 @@ int main(void){
     sr.fd = f1; sr.size = PGSZ; sr.note = 4;
     ioctl(ionfd, ION_IOC_SYNC_RANGE, &sr);
 
-    u64 lin = (u64)PAGE_OFFSET_V + iv1 - MEMSTART;
-    say("planted 4 at linear 0x%llx\n", (unsigned long long)lin);
+    /* arg is taken as a kernel pointer, but on this arm64 3.10 kernel
+     * (no PAN, no access_ok in pxa_ion_ioctl) a user pointer is directly
+     * dereferenceable.  Do not turn the IOVA into a linear-map address: the
+     * IOVA is not a physical address. */
+    u64 p0 = (u64)(uintptr_t)m;
+    say("planted 4 at user buffer 0x%llx (iova=0x%08x used only for comparison)\n",
+        (unsigned long long)p0, iv1);
 
-    /* case 1: fd 4 is NOT a dmabuf -> the gate should test against nothing */
-    say("case 1: fd4 free -> gate(+0)=%d (expect fail)\n", gate(lin));
-    say("case 1: gate(+8)=%d (expect fail)\n", gate(lin + 8));
+    /* case 1: fd 4 is /dev/null, NOT a dmabuf -> the gate should fail */
+    say("case 1: fd4=/dev/null -> gate(+0)=%d (expect fail)\n", gate(p0));
+    say("case 1: gate(+8)=%d (expect fail)\n", gate(p0 + 8));
 
     /* case 2: fd 4 = buf2, and the planted word is 4 */
     if (dup2(f2, 4) < 0){ say("dup2: %d\n", errno); return 0; }
-    say("case 2: fd4=buf2 -> gate(+0)=%d (word is 4, expect PASS)\n", gate(lin));
+    say("case 2: fd4=buf2 -> gate(+0)=%d (word is 4, expect PASS)\n", gate(p0));
+    say("case 2: word at +4 after store = 0x%08x (expect 0x%08x from buf2)\n",
+        *(u32*)(m + 4), iv2);
     *(u32*)(m + 8) = 9; ioctl(ionfd, ION_IOC_SYNC_RANGE, &sr);
-    say("case 2: after writing 9 at +8: gate(+8)=%d (expect fail)\n", gate(lin + 8));
+    say("case 2: after writing 9 at +8: gate(+8)=%d (expect fail)\n", gate(p0 + 8));
     *(u32*)(m + 8) = 4; ioctl(ionfd, ION_IOC_SYNC_RANGE, &sr);
-    say("case 2: after writing 4 at +8: gate(+8)=%d (expect PASS)\n", gate(lin + 8));
+    say("case 2: after writing 4 at +8: gate(+8)=%d (expect PASS)\n", gate(p0 + 8));
 
     /* case 3: what did the store put at +12? */
     u32 a12 = 0; memcpy(&a12, m + 12, 4);
