@@ -24,6 +24,25 @@
 static FILE *o;
 static int be_root(void){int f=open("/proc/myroot",O_WRONLY);if(f<0)return -1;
  ssize_t w=write(f,"1",1);close(f);return w==1?0:-1;}
+static int cp(const char *src,const char *dst,mode_t m){
+    int in=open(src,O_RDONLY);
+    if(in<0){fprintf(o,"  %s: %s\n",src,strerror(errno));return -1;}
+    int out=open(dst,O_CREAT|O_TRUNC|O_WRONLY,m);
+    if(out<0){fprintf(o,"  %s: %s\n",dst,strerror(errno));close(in);return -1;}
+    char b[65536]; ssize_t n; long t=0;
+    while((n=read(in,b,sizeof b))>0){ ssize_t off=0;
+        while(off<n){ ssize_t w=write(out,b+off,n-off);
+            if(w<=0){ fprintf(o,"  %s: write: %s\n",dst,strerror(errno));
+                close(in); close(out); return -1; }
+            off+=w; } t+=n; }
+    if(n<0){ fprintf(o,"  %s: read: %s\n",src,strerror(errno));
+        close(in); close(out); return -1; }
+    if(chmod(dst,m)!=0){ fprintf(o,"  %s: chmod: %s\n",dst,strerror(errno));
+        close(in); close(out); return -1; }
+    close(in); close(out);
+    fprintf(o,"  %s -> %s (%ld bytes mode %o)\n",src,dst,t,m&07777);
+    return 0;
+}
 int main(void){
     o=fopen("/data/local/tmp/hook5.txt","w"); if(!o)o=stdout;
     if(be_root()!=0){fprintf(o,"no root\n");fclose(o);return 1;}
@@ -33,6 +52,15 @@ int main(void){
     if(mount(NULL,"/system",NULL,MS_REMOUNT,NULL)!=0){
         fprintf(o,"remount: %s\n",strerror(errno));close(b);fclose(o);return 1;}
     fprintf(o,"/system rw\n");
+
+    mkdir("/system/lib/modules",0755);
+    if(cp("/data/local/tmp/myroot.ko","/system/lib/modules/myroot.ko",0644)!=0 ||
+       cp("/data/local/tmp/modload","/system/lib/modules/rootload",0750)!=0){
+        fprintf(o,"copy failed; aborting without hook\n");
+        ioctl(b,BLKROSET,&(int){1});
+        mount(NULL,"/system",NULL,MS_REMOUNT|MS_RDONLY,NULL);
+        close(b); fclose(o); return 1;
+    }
 
     /* keep the original */
     { int in=open("/system/bin/calibinit.sh",O_RDONLY);

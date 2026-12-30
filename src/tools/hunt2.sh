@@ -33,7 +33,7 @@ echo "=== hunt2 $(date) serial=$ADB_SERIAL workdir=$WORKDIR ==="
 wait_dev() {
   for _ in $(seq 1 60); do
     if "${ADB[@]}" devices 2>/dev/null | grep -q "$ADB_SERIAL	device"; then
-      if timeout 8 "${ADB[@]}" exec-out "cat /proc/uptime" </dev/null 2>/dev/null | grep -q .; then
+      if timeout 8 "${ADB[@]}" -s "$ADB_SERIAL" exec-out "cat /proc/uptime" </dev/null 2>/dev/null | grep -q .; then
         return 0
       fi
     fi
@@ -48,11 +48,11 @@ for lo in 42000000 4a000000 52000000 5a000000 62000000 02000000 0a000000 \
   echo "--- window $lo..$hi $(date) ---"
   wait_dev || { echo "no device"; continue; }
   sleep 5
-  "${ADB[@]}" push "$WORKDIR/k178" /data/local/tmp/k178 </dev/null 2>/dev/null
-  "${ADB[@]}" shell "chmod 755 /data/local/tmp/k178" </dev/null 2>/dev/null
-  timeout 300 "${ADB[@]}" shell "cd /data/local/tmp; ./k178 $lo $hi" </dev/null 2>/dev/null
+  "${ADB[@]}" -s "$ADB_SERIAL" push "$WORKDIR/k178" /data/local/tmp/k178 </dev/null 2>/dev/null
+  "${ADB[@]}" -s "$ADB_SERIAL" shell "chmod 755 /data/local/tmp/k178" </dev/null 2>/dev/null
+  timeout 300 "${ADB[@]}" -s "$ADB_SERIAL" shell "cd /data/local/tmp; ./k178 $lo $hi" </dev/null 2>/dev/null
   sleep 2
-  R=$(timeout 20 "${ADB[@]}" exec-out "cat /data/local/tmp/k178.txt" </dev/null 2>/dev/null | grep -a "^RESULT")
+  R=$(timeout 20 "${ADB[@]}" -s "$ADB_SERIAL" exec-out "cat /data/local/tmp/k178.txt" </dev/null 2>/dev/null | grep -a "^RESULT")
   echo "$R"
   case "$R" in *win=1*) echo "*** WIN $lo ***"; exit 0;; esac
 done

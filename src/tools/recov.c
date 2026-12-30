@@ -1,6 +1,6 @@
-/* Before touching flash, establish that recovery is reachable. Two things decide it:
- * the misc partition's bootloader message (which tells init to enter recovery) and
- * whether the bootloader honours it. So: inspect misc, then read it back unchanged. */
+/* Before touching flash, inspect the misc partition's bootloader message and the
+ * recovery image. Whether the bootloader honours a written boot-recovery command was
+ * not established here: the tool only reads misc back unchanged. */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>

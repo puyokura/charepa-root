@@ -15,15 +15,10 @@
  * that kills the device costs one window and a reboot; the damage does not persist across
  * a reboot, which the last recovery proved (toolbox ran again immediately afterwards).
  *
- * The tests are ordered so that the ones which must fail come first, because a failed probe
- * writes nothing:
- *
- *     gate(n+0) != 0     ssid is 0 or one of our fds   -> reject, nothing written
- *     gate(n+4) != 0     tsid likewise                -> reject, nothing written
- *     gate(n+8) == 0     the word is 4, so it stores at n+12 (avd.allowed)
- *
- * With only fd 4 holding a dma-buf, a zero word fails the gate, so the first two tests
- * reject both zeroes and non-matching values at no cost. Only a genuine 4 costs a write.
+ * One probe per slot: gate(n+8). A miss writes nothing because dma_buf_get fails before
+ * the store; a hit stores at n+12 (avd.allowed). With only fd 4 holding a dma-buf, a zero
+ * word fails the gate, so only a genuine 4 costs a write. Earlier two-step pre-filters
+ * were retired (recorded as #36 in the full story).
  *
  * Usage: k178 <lo> <hi>   both hexadecimal, e.g. k178 4e000000 50000000
  */
