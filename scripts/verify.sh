@@ -24,6 +24,24 @@ echo "== hunter syntax =="
 bash -n src/tools/hunt2.sh
 echo "hunt2.sh parses"
 
+echo "== source appendix hashes =="
+python3 - <<'PY'
+import hashlib, os, re, sys
+doc = open("docs/charepa-root-source-code.md", encoding="utf-8").read()
+rows = re.findall(r"^\| `([^`]+)` \| (\d+) \| (\d+) \| `([0-9a-f]{16})` \|$", doc, re.M)
+if len(rows) != 19:
+    print("expected 19 table rows, found", len(rows))
+    sys.exit(1)
+for path, size, lines, prefix in rows:
+    data = open(path, "rb").read()
+    real = (len(data), data.count(b"\n") + (0 if data.endswith(b"\n") else 1),
+            hashlib.sha256(data).hexdigest()[:16])
+    if real != (int(size), int(lines), prefix):
+        print("mismatch", path, (size, lines, prefix), real)
+        sys.exit(1)
+print("verified", len(rows), "files")
+PY
+
 echo "== document fences =="
 for f in docs/*.md README.md; do
   n=$(grep -c '^```' "$f" || true)
@@ -36,4 +54,20 @@ files=$(git ls-files | grep -v '\.ko$' | grep -v '^scripts/verify\.sh$')
 if echo "$files" | xargs grep -l -E 'C:\\Users|/home/|192\.168\.' 2>/dev/null | grep -q .; then
   echo "host path leak"; exit 1
 fi
+python3 - <<'PY'
+import re, subprocess, sys
+bad = []
+files = subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.splitlines()
+for path in files:
+    if path.endswith(".ko"):
+        continue
+    text = open(path, "rb").read().decode("utf-8", "ignore")
+    for m in re.finditer(r"(?:ro\.serialno\s+|androidboot\.serialno=)(\S+)", text):
+        if m.group(1) != "ADB-SERIAL":
+            bad.append((path, m.group(0)))
+if bad:
+    print("serial leak:", bad[:3])
+    sys.exit(1)
+print("serial redaction ok")
+PY
 echo "clean"
