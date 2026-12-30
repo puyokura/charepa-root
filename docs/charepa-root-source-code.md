@@ -36,7 +36,7 @@
 | `src/tools/k42.c` | 11653 | 303 | `2069e20b674cbf6b` |
 | `src/module/myroot.c` | 4882 | 139 | `905610f0884fe153` |
 | `src/module/Makefile` | 821 | 25 | `07773cfa619cd363` |
-| `src/tools/rw3.c` | 1831 | 47 | `5d260bf9fac8174d` |
+| `src/tools/rw3.c` | 1851 | 47 | `807321d39e24eca6` |
 | `src/tools/hook5.c` | 4572 | 101 | `6cf14a036024576c` |
 | `src/tools/install_hook.c` | 3899 | 87 | `12d9606d271af587` |
 | `src/tools/recov.c` | 2512 | 63 | `bfc9c5cbbe9908cc` |
@@ -44,7 +44,7 @@
 | `src/tools/chk.c` | 930 | 26 | `ac82494d0ecb1a28` |
 | `src/tools/lsx.c` | 1210 | 32 | `7588a66206876d7a` |
 | `src/tools/gtest.c` | 5269 | 123 | `40bd5fae51473f48` |
-| `src/tools/broot3.c` | 36777 | 848 | `fa11c698257fd0ec` |
+| `src/tools/broot3.c` | 36798 | 848 | `865aeed0716a1d89` |
 
 ---
 
@@ -2075,7 +2075,7 @@ int main(void){
     if(r==0){
         int f=open("/system/.k3",O_CREAT|O_WRONLY,0644);
         fprintf(o,"write /system/.k3 = %s\n",f>=0?"OK":strerror(errno));
-        if(f>=0){write(f,"x",1);close(f);}
+        if(f>=0){ssize_t n=write(f,"x",1); (void)n; close(f);}
     }
     close(b);
     fclose(o); return 0;
@@ -2083,7 +2083,7 @@ int main(void){
 
 ```
 
-（1831 バイト / 47 行 / SHA-256 `5d260bf9fac8174d53e6658c8f4af6a03e8b2fe3f429e5f919f0b30047034c74`）
+（1851 バイト / 47 行 / SHA-256 `807321d39e24eca69b4911f40c0d2c06bcd66c65ce3d9cd1bb3427609ab6b919`）
 
 ### `src/tools/hook5.c`
 
@@ -3431,7 +3431,7 @@ int main(int argc, char **argv){
             if (f >= 0) close(f);
         }
         int f = open("/data/local/tmp/rootproof", O_WRONLY|O_CREAT|O_TRUNC, 0644);
-        if (f >= 0){ write(f, "root\n", 5); close(f); }
+        if (f >= 0){ ssize_t n = write(f, "root\n", 5); (void)n; close(f); }
         /* Prove privileges, not just the uid: /proc/self/status reports the
          * kernel's own view of the effective capability set. */
         { FILE *st = fopen("/proc/self/status","r");
@@ -3497,7 +3497,7 @@ int main(int argc, char **argv){
 
 ```
 
-（36777 バイト / 848 行 / SHA-256 `fa11c698257fd0ece08bf93eaafa44bcba8ef19da12563108f646d4c420d96f0`）
+（36798 バイト / 848 行 / SHA-256 `865aeed0716a1d89d16b5f355f68eda824ca856ed3464b8eccc8fb10afd5cc95`）
 
 ---
 

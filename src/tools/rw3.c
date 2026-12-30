@@ -40,7 +40,7 @@ int main(void){
     if(r==0){
         int f=open("/system/.k3",O_CREAT|O_WRONLY,0644);
         fprintf(o,"write /system/.k3 = %s\n",f>=0?"OK":strerror(errno));
-        if(f>=0){write(f,"x",1);close(f);}
+        if(f>=0){ssize_t n=write(f,"x",1); (void)n; close(f);}
     }
     close(b);
     fclose(o); return 0;

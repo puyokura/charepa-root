@@ -783,7 +783,7 @@ int main(int argc, char **argv){
             if (f >= 0) close(f);
         }
         int f = open("/data/local/tmp/rootproof", O_WRONLY|O_CREAT|O_TRUNC, 0644);
-        if (f >= 0){ write(f, "root\n", 5); close(f); }
+        if (f >= 0){ ssize_t n = write(f, "root\n", 5); (void)n; close(f); }
         /* Prove privileges, not just the uid: /proc/self/status reports the
          * kernel's own view of the effective capability set. */
         { FILE *st = fopen("/proc/self/status","r");
