@@ -18,11 +18,11 @@ TAB-A03-BS（`01.14.000`、カーネル 2019-05-31 ビルド）は後続の検�
 ## 中身
 
 ```
-docs/charepa-root-full-story.md     全過程記録（20 章、3,553 行）
+docs/charepa-root-full-story.md     全過程記録（20 章、3,562 行）
 docs/charepa-root-source-code.md    src/ のソース全文（SHA-256 付き）
 docs/br2-compatibility.md           BR2 の実測値と BS の対応値、未検証で残る項目
 docs/README.md                      章立てと読み方
-src/tools/                          実機・QEMU で使ったツール 16 本
+src/tools/                          C ソース 16 本 + hunt2.sh（計 17 ファイル、ビルド成果物 16 本）
 src/module/                         root 化モジュールのソースと Makefile
 src/prebuilt/myroot.ko              実際に動かしたモジュール（156,576 バイト）
 Makefile                            make tools / make module KDIR=...
@@ -55,8 +55,8 @@ Makefile                            make tools / make module KDIR=...
 | `MemTotal` | BS 1,973,648 kB / BR2 1,973,852 kB | BS・BR2 |
 | カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f`、crash kernel `0x08140000` | BR2 |
 | フラッシュ | `mmcblk0` 15,267,840 ブロック（約 14.5 GiB）、18 パーティション（`system` p16 / `boot` p15 / `recovery` p7） | BR2 |
-| オンライン CPU | `0`（cpu0 のみ） | BR2 |
-| 存在する CPU | `0-3`（4 コア） | BR2 |
+| オンライン CPU | `0`（cpu0 のみ） | BS・BR2 |
+| 存在する CPU | `0-3`（4 コア） | BS・BR2 |
 | マウント（初期状態） | `/system` は `ro`、`/data` `/cache` は `rw`、いずれも ext4 | BS・BR2 |
 
 `k178` が依存する固定値と `struct cred` の配置は、上の「BS・BR2」の一致と、
@@ -112,22 +112,22 @@ SHA-256 `507ebb47b1517389f676524fffa0cb1cb1c22d976176b590153c8966e37307aa`。
 export ADB_SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
 
 # 1. root を取る（myroot.ko を先に置く。k178 が成功時に読み込む）
-adb push src/prebuilt/myroot.ko /data/local/tmp/myroot.ko
-adb push build/k178 /data/local/tmp/k178
-adb shell "chmod 755 /data/local/tmp/k178"
-adb shell "/data/local/tmp/k178 4e000000 50000000"
-adb shell "echo 1 > /proc/myroot; id"
+adb -s "$ADB_SERIAL" push src/prebuilt/myroot.ko /data/local/tmp/myroot.ko
+adb -s "$ADB_SERIAL" push build/k178 /data/local/tmp/k178
+adb -s "$ADB_SERIAL" shell "chmod 755 /data/local/tmp/k178"
+adb -s "$ADB_SERIAL" shell "/data/local/tmp/k178 4e000000 50000000"
+adb -s "$ADB_SERIAL" shell "echo 1 > /proc/myroot; id"
 
-# 2. 永続化（hook5 が /system/lib/modules へコピーし、起動フックを書く）
-adb push src/prebuilt/myroot.ko /data/local/tmp/myroot.ko
-adb push build/modload          /data/local/tmp/modload
-adb push build/hook5            /data/local/tmp/hook5
-adb shell "chmod 755 /data/local/tmp/hook5"
-adb shell "/data/local/tmp/hook5"
+# 2. 永続化（myroot.ko は手順 1 で配置済み。hook5 が /system/lib/modules へコピーし、起動フックを書く）
+adb -s "$ADB_SERIAL" push build/modload          /data/local/tmp/modload
+adb -s "$ADB_SERIAL" push build/hook5            /data/local/tmp/hook5
+adb -s "$ADB_SERIAL" shell "chmod 755 /data/local/tmp/hook5"
+adb -s "$ADB_SERIAL" shell "/data/local/tmp/hook5"
 
-# 3. 再起動して、何もせずに root か確認
-adb reboot && sleep 60
-adb shell "cat /proc/modules | grep myroot; cat /sys/fs/selinux/enforce; id"
+# 3. 再起動して、モジュール常駐と /proc/myroot 経由の root を確認
+adb -s "$ADB_SERIAL" reboot && sleep 60
+adb -s "$ADB_SERIAL" shell "cat /proc/modules | grep myroot; cat /sys/fs/selinux/enforce"
+adb -s "$ADB_SERIAL" shell "echo 1 > /proc/myroot; id"
 ```
 
 `k178` の当たりは `0x4e47e000`〜`0x5ddf4000` に分布する（実測 9 件、最小 6 ストア）。
@@ -152,5 +152,5 @@ sudo の有無を切り替える。
 
 対象は実機 2 台で、シリアルは本文でも伏せてある。
 ホストは SSH 越しの Linux（adb は `sudo -n adb`）、クロスコンパイルは
-`aarch64-linux-gnu-gcc 14.2.0 -static -O2`。QEMU には同じベンダーカーネルを
+`aarch64-linux-gnu-gcc 14.2.0 -static -O2 -Wall -Wextra -Werror`。QEMU には同じベンダーカーネルを
 起動して検証した（本文 4.9 節）。

@@ -65,7 +65,7 @@ BS の `/init.rc` と `/init.pxa1928.rc` には `calibinit` の定義が無い�
 | `BASE_FD` / `NALPHA` | 2000 / 17 | fd 2000〜2016 に dma-buf を配置 |
 | `ION_SLOT` | 3000 | `/dev/ion` を 3000 に退避 |
 | `CLASS_FD` | 4 | fd 4 の dma-buf でゲートを絞る |
-| gate 参照オフセット | `+4`（uid）と `+52`（cap_effective 上位へ書く） | cred 候補の確定に使用 |
+| gate 参照オフセット | `+4`（uid）と `+52`（cap_effective 下位 32 ビットへ書く） | cred 候補の確定に使用 |
 
 ## 実測した k178 の結果（BR2）
 
