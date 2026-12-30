@@ -5,7 +5,7 @@ ifeq ($(origin CC),default)
 CC := aarch64-linux-gnu-gcc
 endif
 
-CFLAGS  ?= -static -O2 -Wall
+CFLAGS  ?= -static -O2 -Wall -Wextra -Werror
 OUT     ?= build
 MODDIR  ?= src/module
 

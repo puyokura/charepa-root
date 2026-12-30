@@ -179,11 +179,11 @@ int main(int argc, char **argv)
     }
     if (!npp || pad[npp-1] != BASE_FD - 1){ say("pad stopped at %d\n", npp?pad[npp-1]:-1); return 0; }
 
-    static int ah[NALPHA], af[NALPHA]; static u32 aiv[NALPHA]; int na = 0;
+    static int af[NALPHA]; static u32 aiv[NALPHA]; int na = 0;
     for (int i = 0; i < NALPHA; i++){
         int h, f; u32 iv = 0;
         if (!mk_raw(&h, &f, &iv)) break;
-        ah[na] = h; af[na] = f; aiv[na] = iv; na++;
+        af[na] = f; aiv[na] = iv; na++;
     }
     if (na < NALPHA){ say("alphabet short %d\n", na); return 0; }
     int i16 = -1;

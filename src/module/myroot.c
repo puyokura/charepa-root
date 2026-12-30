@@ -34,7 +34,10 @@
  *      durable: a fresh adb shell (uid 2000) becomes root by writing one byte, with
  *      no module transaction and no capability bit needed.
  *
- * All symbols are resolved through kallsyms_lookup_name(), which this kernel exports
+ * The module loader resolves the four normal ELF imports (kallsyms_lookup_name,
+ * printk, proc_create_data, remove_proc_entry). The remaining three
+ * (commit_creds, prepare_kernel_cred, selinux_enforcing) are resolved by name in
+ * myroot_init() through kallsyms_lookup_name(), which this kernel exports
  * (CONFIG_KALLSYMS_ALL=y), so there are no hard-coded addresses to go stale.
  */
 #include <linux/module.h>

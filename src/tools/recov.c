@@ -57,7 +57,7 @@ int main(void){
     close(f);
 
     fprintf(o,"=== recovery boot triggers in init.rc ===\n");
-    fprintf(o,"  (checked offline: init reads misc and reboots to recovery when command is set)\n");
+    fprintf(o,"  (write-back check only; this unit's bootloader does not enter recovery from this command)\n");
     fclose(o);
     return 0;
 }

@@ -60,7 +60,7 @@ struct fbo_t { u32 type; u32 flags; union { u64 binder; u32 handle; }; u64 cooki
 #define BR_TRANSACTION_COMPLETE _IO('r', 6)
 #define BR_REPLY _IOR('r', 3, struct btd_t)
 #define BR_DEAD_REPLY _IO('r', 5)
-#define BR_FAILED_REPLY _IO('r', 7)
+#define BR_FAILED_REPLY _IO('r', 17)
 #define T_HANDLE 0x73682a85u
 
 #define PAGE 4096
@@ -88,7 +88,7 @@ static int noise_fd[NOISE], nnoise;
 
 static void say(const char *fmt, ...){
     char b[400]; va_list ap; va_start(ap, fmt);
-    int n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
     fputs(b, LOG); fflush(LOG);
 }
 static int bwr_fd(int fd, size_t wl, size_t rl){

@@ -71,7 +71,7 @@ struct ion_custom_data { u32 cmd; unsigned long arg; };
 static FILE *LOG;
 static void say(const char *fmt, ...){
     char b[400]; va_list ap; va_start(ap, fmt);
-    int n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
     fputs(b, LOG); fflush(LOG);
 }
 static const char *capname(int c){

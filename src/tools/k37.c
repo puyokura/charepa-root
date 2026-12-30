@@ -51,7 +51,7 @@ typedef uint64_t u64; typedef uint8_t u8;
 static FILE *LOG;
 static void say(const char *fmt, ...){
     char b[300]; va_list ap; va_start(ap, fmt);
-    int n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
     fputs(b, LOG); fflush(LOG);
 }
 

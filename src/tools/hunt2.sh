@@ -42,6 +42,12 @@ wait_dev() {
   return 1
 }
 
+wait_dev || { echo "no device"; exit 2; }
+if ! "${ADB[@]}" -s "$ADB_SERIAL" shell "test -f /data/local/tmp/myroot.ko" </dev/null 2>/dev/null; then
+  echo "ERROR: /data/local/tmp/myroot.ko is missing; push src/prebuilt/myroot.ko first"
+  exit 2
+fi
+
 for lo in 42000000 4a000000 52000000 5a000000 62000000 02000000 0a000000 \
           12000000 1a000000 2a000000 32000000 3a000000 22000000 6a000000 72000000; do
   hi=$(printf '%08x' $((0x$lo + 0x08000000)))

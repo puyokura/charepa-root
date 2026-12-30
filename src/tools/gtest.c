@@ -1,6 +1,6 @@
-/* Verify the narrowed gate: plant the value 4 in a buffer we own, then ask the gate
- * about that buffer's physical address. If the gate does not pass, the narrowing is
- * broken and any "0 stores" result is meaningless. */
+/* Verify the narrowed gate: plant the value 4 in a mapped buffer we own, then ask
+ * the gate about that buffer's user address. If the gate does not pass, the
+ * narrowing is broken and any "0 stores" result is meaningless. */
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,8 +29,6 @@ struct ion_sync_range_data { s32 fd; u32 offset, size, note; };
 
 #define ION_FLAG_CACHED 1
 #define ION_BUFFER_TYPE_DMA (1u << 1)
-#define PAGE_OFFSET_V 0xffffffc000000000ULL
-#define MEMSTART 0x01000000ULL
 #define PGSZ 4096
 #define ION_SLOT 3000
 

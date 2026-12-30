@@ -79,7 +79,7 @@ static FILE *LOG;
 static int ionfd;
 static void say(const char *fmt, ...){
     char b[300]; va_list ap; va_start(ap, fmt);
-    int n = vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
+    vsnprintf(b, sizeof b, fmt, ap); va_end(ap);
     fputs(b, LOG); fflush(LOG);
 }
 static int gate(u64 a){
@@ -134,11 +134,11 @@ int main(void){
     }
     if (!npp || pad[npp-1] != BASE_FD - 1){ say("could not reach fd %d\n", BASE_FD); return 0; }
 
-    static int bh[NBUF], bf[NBUF]; static u32 biv[NBUF]; int nb = 0;
+    static int bf[NBUF]; static u32 biv[NBUF]; int nb = 0;
     for (int i = 0; i < NBUF; i++){
         int h, f; u32 iv = 0;
         if (!mk_raw(0, &h, &f, &iv)) break;
-        bh[nb] = h; bf[nb] = f; biv[nb] = iv; nb++;
+        bf[nb] = f; biv[nb] = iv; nb++;
     }
     if (nb < NBUF){ say("only %d buffers\n", nb); return 0; }
     say("%d dma-bufs on fd %d..%d (iova 0x%08x..0x%08x)\n", nb, bf[0], bf[nb-1],

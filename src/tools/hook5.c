@@ -39,6 +39,8 @@ static int cp(const char *src,const char *dst,mode_t m){
         close(in); close(out); return -1; }
     if(chmod(dst,m)!=0){ fprintf(o,"  %s: chmod: %s\n",dst,strerror(errno));
         close(in); close(out); return -1; }
+    if(fsync(out)!=0){ fprintf(o,"  %s: fsync: %s\n",dst,strerror(errno));
+        close(in); close(out); return -1; }
     close(in); close(out);
     fprintf(o,"  %s -> %s (%ld bytes mode %o)\n",src,dst,t,m&07777);
     return 0;
@@ -66,7 +68,9 @@ int main(void){
     { int in=open("/system/bin/calibinit.sh",O_RDONLY);
       if(in>=0){ char buf[4096]; ssize_t n=read(in,buf,sizeof buf);
         if(n>0){ int out=open("/system/lib/modules/calibinit.sh.orig",O_CREAT|O_TRUNC|O_WRONLY,0644);
-                 if(out>=0){ write(out,buf,n); close(out); } }
+                 if(out>=0){ if(write(out,buf,n)==n && fsync(out)!=0)
+                         fprintf(o,"  fsync calibinit.sh.orig: %s\n",strerror(errno));
+                     close(out); } }
         close(in);
         fprintf(o,"  original saved\n"); } }
 
@@ -79,7 +83,9 @@ int main(void){
         "exit 0\n";
     int f=open("/system/bin/calibinit.sh",O_CREAT|O_TRUNC|O_WRONLY,0755);
     if(f<0) fprintf(o,"  write: %s\n",strerror(errno));
-    else { write(f,sh,strlen(sh)); close(f); chmod("/system/bin/calibinit.sh",0755);
+    else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
+           if(fsync(f)!=0) fprintf(o,"  fsync calibinit.sh: %s\n",strerror(errno));
+           close(f); chmod("/system/bin/calibinit.sh",0755);
            fprintf(o,"  wrote calibinit.sh (%zu bytes)\n",strlen(sh)); }
     struct stat st;
     if(stat("/system/bin/calibinit.sh",&st)==0)

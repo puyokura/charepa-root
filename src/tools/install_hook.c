@@ -24,7 +24,14 @@ static int cp(const char *s,const char *d,mode_t m){
     if(out<0){fprintf(o,"  %s: %s\n",d,strerror(errno));close(in);return -1;}
     char b[65536]; ssize_t n; long t=0;
     while((n=read(in,b,sizeof b))>0){ ssize_t off=0;
-        while(off<n){ ssize_t w=write(out,b+off,n-off); if(w<=0)break; off+=w;} t+=n; }
+        while(off<n){ ssize_t w=write(out,b+off,n-off);
+            if(w<=0){ fprintf(o,"  %s: write: %s\n",d,strerror(errno));
+                close(in); close(out); return -1; }
+            off+=w; } t+=n; }
+    if(n<0){ fprintf(o,"  %s: read: %s\n",s,strerror(errno));
+        close(in); close(out); return -1; }
+    if(fsync(out)!=0){ fprintf(o,"  %s: fsync: %s\n",d,strerror(errno));
+        close(in); close(out); return -1; }
     close(in); close(out); chmod(d,m);
     fprintf(o,"  %s -> %s (%ld bytes mode %o)\n",s,d,t,m&07777);
     return 0;
@@ -40,8 +47,13 @@ int main(void){
         fprintf(o,"remount: %s\n",strerror(errno));close(b);fclose(o);return 1;}
     fprintf(o,"/system rw\n");
 
-    cp("/data/local/tmp/myroot.ko","/system/lib/modules/myroot.ko",0644);
-    cp("/data/local/tmp/modload","/system/lib/modules/rootload",0750);
+    if(cp("/data/local/tmp/myroot.ko","/system/lib/modules/myroot.ko",0644)!=0 ||
+       cp("/data/local/tmp/modload","/system/lib/modules/rootload",0750)!=0){
+        fprintf(o,"copy failed; aborting without hook\n");
+        ioctl(b,BLKROSET,&(int){1});
+        mount(NULL,"/system",NULL,MS_REMOUNT|MS_RDONLY,NULL);
+        close(b); fclose(o); return 1;
+    }
 
     /* the hook calls the static loader, not insmod */
     const char *sh =
@@ -50,7 +62,9 @@ int main(void){
         "exit 0\n";
     { int f=open("/system/bin/kinitlog.sh",O_CREAT|O_TRUNC|O_WRONLY,0755);
       if(f<0) fprintf(o,"  kinitlog.sh: %s\n",strerror(errno));
-      else { write(f,sh,strlen(sh)); close(f); chmod("/system/bin/kinitlog.sh",0755);
+      else { ssize_t w=write(f,sh,strlen(sh)); (void)w;
+             if(fsync(f)!=0) fprintf(o,"  fsync kinitlog.sh: %s\n",strerror(errno));
+             close(f); chmod("/system/bin/kinitlog.sh",0755);
              fprintf(o,"  wrote /system/bin/kinitlog.sh (%zu bytes)\n",strlen(sh)); } }
 
     struct stat st;
