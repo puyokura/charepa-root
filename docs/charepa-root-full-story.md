@@ -1,6 +1,6 @@
 # チャレンジタッチ TAB-A03-BR2 root 取得 全過程記録
 
-2026-11-03 10:23 〜 2026-11-07 02:41 (JST) / 122 ターン / 約 40 時間
+2026-11-03 10:23 〜 2026-11-07 02:41 (JST) / 122 ターン / 約 88 時間 18 分
 
 UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb shell から出発し、
 永続 root に到達するまでの判断・実測・失敗・撤回・修正のすべて。
@@ -15,7 +15,7 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 
 | 項目 | 値 |
 | --- | --- |
-| 期間 | 2026-11-03 10:23 〜 2026-11-07 02:41 JST（約 40 時間、4 日） |
+| 期間 | 2026-11-03 10:23 〜 2026-11-07 02:41 JST（約 88 時間 18 分、4 日） |
 | ターン数 | 122 |
 | うちユーザー発話 | 34（残りはシステム注入・自動継続・ハーネス通知） |
 | ツール呼び出し | 4,507 |
@@ -29,7 +29,7 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 | セッションログの生サイズ | 141 MB（31,368 レコード）/ 圧縮 23.4 MB |
 | ワークスペースの作業ファイル | 372 個（`k*.c` 168 / `b*.c` 81 / `*.sh` 5 / `*.md` 24） |
 
-40 時間のうち、端末が USB から消えて物理操作を待った時間が延べ 6 時間以上ある。
+約 88 時間のうち、端末が USB から消えて物理操作を待った時間が延べ 6 時間以上ある。
 その間も解析は止めず、オフラインでの計算・ソース読解・QEMU 構築を進めた。
 
 ### 0.2 記述の規約
@@ -63,7 +63,7 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 | root 専用ファイル | 実測 | `/proc/kmsg`, `/data/misc/keystore/user_0`, `/dev/block/mmcblk0` |
 | 再起動後の自動復帰 | 2 回連続で実証 | 起動直後に `myroot` 常駐、`enforce=0` |
 | `/system` 書き込み | 達成 | `BLKROSET(0)` + `MS_REMOUNT` |
-| 復旧経路 | 確保 | recovery が permissive + root adb、`misc` へ書き込み可 |
+| `misc` 経由 recovery | 撤回 | 書き込みは通るがブートローダが読まず、再起動後も Android が起動する |
 
 ---
 
@@ -89,7 +89,7 @@ UART 不可、ソフトウェアのみ、SELinux Enforcing、uid 2000 の adb sh
 | 物理 RAM | `0x01000000`–`0x7fffffff` | `/proc/iomem` |
 | カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f`、crash kernel `0x08140000` | `/proc/iomem` |
 | フラッシュ | `mmcblk0` 15,267,840 ブロック（約 14.5 GiB）、全 18 パーティション（12.1 節） | `/proc/partitions` |
-| マウント | `/system` `/data` `/cache` は ext4、`/system` は `rw` | `mount` |
+| マウント（初期状態） | `/system` は `ro`、`/data` `/cache` は `rw`、いずれも ext4 | `mount` |
 | 初期権限 | uid 2000 (`shell`), `CapEff=0` | `id`, `/proc/self/status` |
 | SELinux | 起動直後 `Enforcing` (`u:r:shell:s0`) | `getenforce` |
 | ビルド | `user` / `release-keys`, `ro.secure=1`, `ro.debuggable=0`, `ro.adb.secure=1` | `getprop` |
@@ -251,8 +251,8 @@ linear = 0xffffffc000000000 + (phys - 0x01000000)
 | 8. 書込み経路の限界と ION の発見 (T63–T105) | 11-06 07:17–17:24 | `BINDER_THREAD_EXIT` 誤り、reclaim 成功、ION 型バイト総当たり、値制約の転化設計 | reclaim 5/6、ION の 4 バイト書込み成立 |
 | 9. ION 書込みの確立 (T107–T113) | 11-06 17:29–19:39 | ゲート＝テスト兼書込みの自己証明、cred 発見、AVC 仮説、停止 | `CAP_SYS_MODULE` 付与、値の制約を確定 |
 | 10. AVC の通過と root (T114–T115) | 11-06 23:18–11-07 01:09 | `tclass=4` の発見、窓走査、モジュール投入 | root 取得（6 ストアで安定） |
-| 11. 永続化と復旧 (T116–T120) | 11-07 01:09–02:35 | `/system` rw、フック、ドメインの誤解、`calibinit.sh`、recovery | 永続 root、復旧経路確保 |
-| 12–19. 総括 | 記録 | 値の一覧、撤回 49 件、教訓、付録 | — |
+| 11. 永続化と復旧 (T116–T120) | 11-07 01:09–02:35 | `/system` rw、フック、ドメインの誤解、`calibinit.sh`、recovery | 永続 root |
+| 12–19. 総括 | 記録 | 値の一覧、撤回 48 件、教訓、付録 | — |
 
 ### 2.2 122 ターン全一覧
 
@@ -1895,8 +1895,11 @@ case ION_IOC_PHYS:
 ```
 
 `arg` がユーザポインタではなくカーネルポインタとして扱われている。
-`access_ok()` も `copy_from_user()` もない。
-`ION_IOC_CUSTOM` は `_IOC_WRITE` なので `copy_to_user` も走らない。
+`pxa_ion_ioctl` 自身は `access_ok()` も `copy_from_user()` も呼ばない。
+`ION_IOC_CUSTOM` は `_IOWR('I', 6, struct ion_custom_data)` であり、
+外側の `ion_custom_data` は `ion_ioctl` が `copy_from_user` で取り込む。
+しかし内側の `data.custom.arg` は検証されずに `pxa_ion_ioctl` へ渡り、
+`pxa_ion_ioctl` は `arg` を `ion_phys_data *` としてそのまま参照する。
 `arg+4` への書き込みは本物のカーネルストアである。
 
 #### 8.8.4 線形マップの特定（k71 のパニックが教えた）
@@ -2738,10 +2741,12 @@ mount(REMOUNT) → errno 13
 
 ```c
 if (!(flags & MS_RDONLY) && bdev_read_only(sb->s_bdev))
-    return -EACCES;      /* 20 */
+    return -EACCES;
 ```
 
-errno 13 は EACCES(20) ではないので、SELinux 由来と切り分けられる。
+errno 13 は `EACCES` であり、`bdev_read_only(sb->s_bdev)` が真のときに
+`do_remount_sb` が返す `-EACCES` と一致する。SELinux 由来ではなく、
+ブロックデバイスの読み取り専用フラグが原因であると切り分けられる。
 
 `sysfs` の `ro` への書き込みは拒否される
 
@@ -2949,7 +2954,7 @@ CapEff:	0000001fffffffff
 
 ### 11.9 復旧経路
 
-flash を触る前に確保した。
+flash を触る前に、recovery パーティションの内容と `misc` の読み書きを調べた。
 
 ```
 /dev/block/mmcblk0p7   10485760 バイト   ANDROID! 形式
@@ -2966,7 +2971,7 @@ on early-init
     setenforce 0
 ```
 
-recovery は SELinux permissive で起動する。
+recovery の init 設定は SELinux permissive で起動する内容になっている。
 
 `init.rc`
 
@@ -2974,8 +2979,9 @@ recovery は SELinux permissive で起動する。
 service adbd /sbin/adbd --root_seclabel=u:r:su:s0 --device_banner=recovery
 ```
 
-adbd が `u:r:su:s0` で動く（root adb）。 `etc/recovery.fstab` は
-全パーティションを `rw` でマウントする。
+recovery の `init.rc` は adbd を `u:r:su:s0`（root adb）で起動する定義であり、
+`etc/recovery.fstab` は全パーティションを `rw` でマウントする内容である。
+ただし、後述のとおり `misc` 経由ではこの recovery を起動できなかった。
 
 `misc` パーティション
 
@@ -2989,7 +2995,11 @@ read 2048 bytes
 冪等書き込み: write back 2048 errno=0 (OK)
 ```
 
-`command` が空で書き込み可能。`boot-recovery` を書いて再起動すれば recovery に入れる。
+`command` は空で書き込み可能だった。しかし `boot-recovery` を書いて再起動しても
+ブートローダはこれを読まず、再起動後もブロックは無変更で Android が起動する
+（第 15 章の撤回項目）。`am broadcast MASTER_CLEAR` も `result=0` で受信者が無く、
+system image に `/system/bin/recovery` も無い。したがって `misc` 経由の
+recovery 遷移は成立しない。
 
 検証ブートの実測
 
@@ -3058,7 +3068,7 @@ mmcblk0p18  userdata 12058624 KB
 | 生ブロックデバイス | 実測 | `/dev/block/mmcblk0` |
 | 再起動後の自動復帰 | 2 回連続で実証 | 起動直後に `myroot` 常駐 |
 | `/system` 書き込み | 達成 | `BLKROSET(0)` + remount |
-| 復旧経路 | 確保 | recovery が permissive + root adb |
+| `misc` 経由 recovery | 撤回 | 書き込みは通るがブートローダが読まず Android が起動する |
 
 ### 12.4 残された制約
 
@@ -3083,8 +3093,9 @@ mmcblk0p18  userdata 12058624 KB
 
 ### 13.2 なぜ ION が効いたか
 
-`/dev/ion` は 0666。`ION_IOC_CUSTOM` は `_IOC_WRITE` なので
-`copy_from_user` も `copy_to_user` も走らない。
+`/dev/ion` は 0666。`ION_IOC_CUSTOM` は `_IOWR('I', 6, struct ion_custom_data)`
+だが、`ion_ioctl` がコピーするのは外側の `ion_custom_data` までである。
+内側の `data.custom.arg` は検証されずに `pxa_ion_ioctl` へ渡り、
 `pxa_ion_ioctl` は `arg` をそのままカーネルポインタとして扱う。
 
 **ユーザ空間からカーネル空間への「検証されない」ポインタ受け渡しが、
@@ -3115,11 +3126,13 @@ mmcblk0p18  userdata 12058624 KB
 ### 14.1 書き込み可能な値の集合
 
 ```
-V = { 0x80000000 | (k << 12) : k ∈ [0, 0xFFFFF] }
+V = { 0x80000000 | (k << 12) : k ∈ [0, 0x5FFFF] }
   = { 0x80000000, 0x80001000, 0x80002000, … }
 ```
 
-可変なのは bits 12〜30。bits 0〜11 は常にゼロ、bit 31 は常に 1。
+IOVA 範囲は 1.5 GB（`0x60000000`）なのでページ番号 `k` の上限は
+`0x60000000 / 0x1000 - 1 = 0x5FFFF`。可変なのは bits 12〜30 の 19 ビット、
+bits 0〜11 は常にゼロ、bit 31 は常に 1。
 
 ### 14.2 必要だった値と可否
 
@@ -3199,14 +3212,13 @@ bit 31 が常に立つことは、`avd.allowed` にとっては有利に働い�
 | 43 | `tn` のログ（`kx`） | `tn` をリセットした後にログしていた | T66 |
 | 44 | プールを `0x41` で埋めれば判別できる | `*(u64*) = 0x41` は下位 1 バイトだけ | T66 |
 | 45 | `epoll_ctl(ADD)` は副作用がない | `add_wait_queue` が head を書く | T69 |
-| 46 | `debuggerd` の差し替えがクラッシュ処理を壊した | `sh` への `kill -SEGV` は tombstone を作らない。`sh` は zygote 管理外。フック設置後に書かれた tombstone_02/05 が実在する | T130 |
-| 47 | `install_hook` は最後に `sync()` するので永続する | 途中で落ちた実行は再起動後に何も残さない。ファイル単位の `fsync` が必要 | T117 |
-| 48 | `preload_chain` でモジュールは守られる | 走査がページキャッシュ上の `myroot.ko` を書き換える。以降の `init_module` は `ENOEXEC` を返す | T114 |
-| 49 | misc の `bootloader_message` に書けば recovery に入れる | 書き込みは通るがブートローダが読まない。再起動後もブロックは無変更で Android が起動する | T112 |
+| 46 | `install_hook` は最後に `sync()` するので永続する | 途中で落ちた実行は再起動後に何も残さない。ファイル単位の `fsync` が必要 | T117 |
+| 47 | `preload_chain` でモジュールは守られる | 走査がページキャッシュ上の `myroot.ko` を書き換える。以降の `init_module` は `ENOEXEC` を返す | T114 |
+| 48 | misc の `bootloader_message` に書けば recovery に入れる | 書き込みは通るがブートローダが読まない。再起動後もブロックは無変更で Android が起動する | T112 |
 
 ### 15.1 撤回のパターン分類
 
-49 件の撤回のうち 23 件は、6 つのパターンに分類できる。
+48 件の撤回のうち 23 件は、6 つのパターンに分類できる。
 
 1. 戻り値を状態の証拠と誤読した（#1、#9、#27、#32）
 2. 計器の配線・定数が壊れていた（#8、#10、#33、#42、#43、#44）
@@ -3286,9 +3298,9 @@ AVC ノードの位置は起動ごとに変わる。窓を分割して 1 つず�
 `seclabel` の有無で分類すれば答えは出た。
 `file_contexts` と突き合わせれば答えが出た。
 
-復旧経路を先に確保したことが、最後まで安全に進めた理由。
-recovery が permissive で root adb を提供すると分かっていたので、
-`/system` の書き換えを躊躇なく実行できた。
+`misc` 経由で recovery に入れるという当初の想定は、書き込みは通るが
+ブートローダが読まないことが分かり撤回された。`/system` の書き換えは
+復旧経路が未確立のまま実行した。
 
 オンライン CPU が 1 本であることは、作業の初期段階で確認すべき事項であった。
 free と alloc を同一タスク・同一 CPU に固定する必要があるという制約は、
@@ -3309,7 +3321,7 @@ T43–T69 の 26 ターンは成果を生まなかった。
 端末が 8 回以上 USB から消えた。
 k102（carveout 枯渇）、k139、k145、k151、k158、k172、k178、dynbin の各実行後で、
 すべて物理操作（電源 10〜15 秒長押し）で復旧した。
-その間もオフライン解析を止めなかったことが、40 時間でここまで到達した理由である。
+その間もオフライン解析を止めなかったことが、約 88 時間でここまで到達した理由である。
 
 ---
 
@@ -3345,7 +3357,7 @@ k102（carveout 枯渇）、k139、k145、k151、k158、k172、k178、dynbin の
 #define READ_SIZE       72                  /* NOOP + tcomplete だけ */
 ```
 
-### 17.2 当たりアドレス（実測、10 件）
+### 17.2 当たりアドレスと外れ（実測、10 件、うち当たり 9 件）
 
 | プログラム | phys | ストア数 | 結果 |
 | --- | --- | --- | --- |
@@ -3372,7 +3384,7 @@ k102（carveout 枯渇）、k139、k145、k151、k158、k172、k178、dynbin の
 | ストア値 | `0x80000000 \| (k << 12)` |
 | `CAP_SYS_MODULE` の k | 16（`0x80010000`） |
 | `CAP_SYS_ADMIN` の k | 512（`0x80200000`） |
-| 全ケーパビリティの k | 1023（`0x803ff000`） |
+| k=1023 のストア値 | `0x803ff000`（bits 12〜21 と bit 31 の 11 ビットのみ） |
 | carveout phys（uncached） | `0x7e700000` |
 | carveout phys（cached） | `0x7e800000` |
 | carveout 枯渇閾値 | 約 24 MB（CMA フォールバック） |
@@ -3432,11 +3444,10 @@ SELinux を無効化するのに必要な値:
 ### 18.1 root を取り直す手順（失った場合）
 
 ```
-1. hunt2.sh で窓を順に試す（512MB 窓、各窓は別プロセス）
-2. adb push k178 /data/local/tmp/
+1. hunt2.sh で窓を順に試す（1 窓 128 MiB = 0x08000000、各窓は別プロセス）
+2. adb push k178 /data/local/tmp/ と src/prebuilt/myroot.ko /data/local/tmp/ を置く
 3. adb shell "/data/local/tmp/k178 4e000000 50000000"
-4. adb shell "echo 1 > /proc/myroot"
-5. adb exec-out id   → uid=0 を確認
+4. adb shell "echo 1 > /proc/myroot; id"   → 同一シェル内で uid=0 を確認
 ```
 
 再起動で自動復帰するので、通常は 1〜2 は不要である。
@@ -3457,15 +3468,9 @@ adb shell "mount tmpfs /data/local/tmp/m && echo mount_ok"
 USB ケーブルは挿したままでよい（充電のため）
 ```
 
-recovery に入れる場合
-
-```c
-/* misc の command に boot-recovery を書く */
-write /dev/block/platform/soc.1/by-name/misc
-```
-
-recovery は `setenforce 0` で起動し、adbd が `u:r:su:s0`（root adb）で動く。
-全パーティションが `rw` でマウントされる。
+`misc` の `bootloader_message` に `boot-recovery` を書いても、ブートローダは
+読まずに Android が起動する（第 15 章の撤回項目）。`misc` 経由で recovery に
+入る手順は使えない。
 
 ### 18.4 ツール別の用途
 

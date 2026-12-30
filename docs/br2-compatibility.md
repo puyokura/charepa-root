@@ -1,19 +1,23 @@
-# BR2 互換性：静的判定と実測
+# BR2 互換性：実測値と `src/` の前提
 
-2026-11-10 に TAB-A03-BR2 を実機接続して測定した。本節は、コードが固定している値と BR2 での実測結果を対にし、測定していない項目を未検証として明示する。
+2026-11-03〜07 の全過程記録は **TAB-A03-BR2** で取得した。本節はその実測値と、
+`src/tools/k178.c` が前提にしている固定値を対比する。2026-11-10 以降の検証で使った
+BS（TAB-A03-BS）の値も併記する。APK 実装はリポジトリから削除済みなので扱わない。
 
-## 実測した BR2 の値
+## 実測した端末の値
 
 ```sh
+# BR2（本文では ADB-SERIAL）
 getprop ro.product.model     TAB-A03-BR2
 getprop ro.build.display.id  02.04.000 release-keys
 getprop ro.build.type        user
 getprop ro.hardware          pxa1928
-getprop ro.serialno          0C8R236091
+getprop ro.board.platform    mrvl
+getprop ro.serialno          ADB-SERIAL
 getprop ro.secure            1
 getprop ro.debuggable        0
 getprop ro.adb.secure        1
-getenforce                   Permissive（素の状態では Enforcing）
+getenforce                   Enforcing（root 取得前）
 /proc/version                Linux version 3.10.33 (builduser@BuildPC)
                              (gcc 4.9.x-google 20140827) #2 SMP PREEMPT
                              Mon Nov 25 22:24:06 JST 2019
@@ -22,89 +26,87 @@ getenforce                   Permissive（素の状態では Enforcing）
 /proc/iomem                  System RAM 01000000-7fffffff
                              01080000-01ab7c63 Kernel code
                              01b4a000-01ce212f Kernel data
-/proc/partitions             mmcblk0、全 18 パーティション（12.1 節）
+/sys/devices/system/cpu/online   0
+/sys/devices/system/cpu/present  0-3
 ```
 
-`ro.build.type=user`、`ro.secure=1`、`ro.adb.secure=1`、`ro.debuggable=0` の
-4 値は BS と同一で、`adb root` が拒否される条件も同じである。
+BS（TAB-A03-BS）の対応値は次のとおり。
 
-BS との差はビルド番号とカーネルのビルド日時だけ。`System RAM` の範囲は完全に一致した。
-
-## コードが固定している値
-
-`src/tools/k178.c` が使う値である。右列は BR2 で実測した結果。
-
-| 依存 | 値 | BR2 での結果 |
+| 項目 | BS | BR2 |
 | --- | --- | --- |
-| `PAGE_OFFSET_V` | `0xffffffc000000000` | cred が見つかった（合致） |
-| `MEMSTART` | `0x01000000` | `read_iomem()` が実行時に読む。BR2 も同じ値 |
-| `CRED_STEP` | 192 | cred を 192 バイト単位で歩いて当たった |
-| `ALPHABET` | 192 (`0xc0`) | ゲートが `word=192` で rc=0（合致） |
-| `ALPHA_FD` | 192 | fd 表に収まった |
-| `CLASS_FD` | 4 | `validate` で dma-buf が fd 4 になった |
-| `ION_SLOT` | 3000 | `/dev/ion` を 3000 に退避できた |
-| cred オフセット | `+4, +40, +48, +56, +64` | `cap_effective` への書き込みが効いた |
+| ビルド番号 | `01.14.000 release-keys` | `02.04.000 release-keys` |
+| ビルド日時 | 2019-05-31 11:27:22 JST | 2019-11-25 21:32:55 JST |
+| カーネルビルド日時 | 2019-05-31 12:17:57 JST | 2019-11-25 22:24:06 JST |
+| `MemTotal` | 1,973,648 kB | 1,973,852 kB |
+| フラッシュ | `mmcblk0` 15,388,672 ブロック | 15,267,840 ブロック |
+| `System RAM` | `0x01000000`–`0x7fffffff` | 同左 |
+| `System` 初期マウント | `ro` | `ro` |
+| CPU online / present | `0` / `0-3` | `0` / `0-3` |
 
-`struct cred` の配置はカーネル版とビルド設定で決まる。BR2 は `3.10.33 #2` で BS と版が同じなので一致した。これは推定ではなく、cred を見つけて実際に root が取れたことによる裏づけ。
+両機種で USB ID `0bb4:4e16`、Android 5.1（API 22）、カーネル `3.10.33 #2`、
+`user` / `release-keys`、`ro.secure=1`、`ro.debuggable=0`、`ro.adb.secure=1` が一致する。
+BS の `/init.rc` と `/init.pxa1928.rc` には `calibinit` の定義が無い。BR2 の
+`/init.pxa1928.rc` には `service calibinit /system/bin/calibinit.sh`（`class main`、
+`oneshot`）がある。
 
-## `validate` の実測
+## `k178.c` が固定している値
 
-副作用のない 4 バイト書き込みの確認が、BR2 でそのまま通った。
+`src/tools/k178.c` は実行時に `/proc/iomem` を読まない。`MEMSTART` は `0x01000000` 固定、
+走査範囲は引数（既定 `0x4e000000`–`0x50000000`）と phase A の固定範囲
+`0x02000000`–`0x7f000000` で決まる。
 
-```
-ion fd=3000
-iomem: System RAM 0x01000000..0x7fffffff
-dma-buf fd=4 iova=0x80000000
-gate(word=0)   rc=-1 errno=14  want -1
-gate(word=192) rc=0 errno=0  want 0
-word at +4: 0x80000000 (want 0x80000000)
-VALIDATE PASS
-```
+| 定数・式 | 値 | BR2 での結果 |
+| --- | --- | --- |
+| `PAGE_OFFSET_V` | `0xffffffc000000000` | 線形マップの計算が一致した |
+| `MEMSTART` | `0x01000000` | 固定値のまま cred と AVC ノードを発見 |
+| `PGSZ` | 4096 | ページ走査が一致 |
+| `OBJSZ` | 192 | 192 バイト周期で cred 候補を検出 |
+| `NSLOT` | 21（1 ページあたり） | 候補収集に使用 |
+| `BASE_FD` / `NALPHA` | 2000 / 17 | fd 2000〜2016 に dma-buf を配置 |
+| `ION_SLOT` | 3000 | `/dev/ion` を 3000 に退避 |
+| `CLASS_FD` | 4 | fd 4 の dma-buf でゲートを絞る |
+| gate 参照オフセット | `+4`（uid）と `+52`（cap_effective 上位へ書く） | cred 候補の確定に使用 |
 
-## 初回 root の実測
+## 実測した k178 の結果（BR2）
 
-以前の実行が残した `calibinit.sh` を `calibinit.sh.parked` に退避して再起動し、`Enforcing`・`/proc/myroot` なし・モジュール未ロードの状態から始めた。attempt 6 で通った。
+2026-11-03〜07 の記録で、BR2 の当たりは 9 件、外れが 1 件だった（17.2 節）。
 
-```
-cred scan probes=10106880 hits=123 granted=15 cred=0xffffffc07547e540
-AVC win phys=0x73599540 off=1280 probes=280277 stores=209
-after avc: module_errno=8 (8 = capability check passed)
-init_module rc=0 errno=0 (156576 bytes)
-hook: target=/system/bin/debuggerd (real=/system/bin/debuggerd.real)
-hook: /system/bin/debuggerd.real relabelled to u:object_r:debuggerd_exec:s0
-hook: /system/bin/debuggerd relabelled to u:object_r:system_file:s0
-RESULT ROOT uid=0 (persistent)
-```
+| プログラム | phys | ストア数 | 結果 |
+| --- | --- | --- | --- |
+| k172 | `0x4efb3000` | 938 | root、6 秒後にパニック |
+| k174 | `0x4eac0000` | 45 | root、`/system/bin` 破損 |
+| k175 | — | 664 | 外れ |
+| k178 | `0x4ef84000` | 139 | root、`/system/bin` 破損 |
+| k178 | `0x4f68e000` | 419 | root |
+| k178 | `0x4f3c2000` | 363 | root |
+| k178 | `0x4f3aa000` | 1325 | root |
+| k178 | `0x51cc2000` | 1247 | root |
+| k178 | `0x5ddf4000` | 1770 | root |
+| k178 | `0x4e47e000` | 6 | root（最良） |
 
-`stores=209` は BS の実測（392〜2415）より少なく、AVC ノードが早く見つかった。
-
-## 永続化の実測
-
-再起動 2 回とも、payload が init ドメインで走って root を戻した。
-
-```
-CHAREPA_BOOT: context=u:r:init:s0
-CHAREPA_BOOT: init_module rc=0 errno=0 (Success) bytes=156576
-CHAREPA_BOOT: write /proc/myroot rc=1 errno=0 uid now 0
-```
-
-ラベルも維持される。
-
-```
-debuggerd       u:object_r:system_file:s0      713240
-debuggerd.real  u:object_r:debuggerd_exec:s0    25820
-```
-
-フックは `/system` にあるので、端末側のアプリを削除しても戻る。別の実装で `pm uninstall` の後に再起動して `uid=0(root)` を実測した。
+最小は 6 ストア。当たり位置は起動ごとに変わる。
+永続化は `calibinit.sh` を差し替え、再起動 2 回で `myroot` 常駐・`enforce=0`・
+`uid=0` を実測した。BS の当たり実測はこの表に含まれない。
 
 ## モジュールが要求するシンボル
+
+`src/prebuilt/myroot.ko` が実行時に必要とするシンボルは 7 件。
 
 ```
 commit_creds  prepare_kernel_cred  selinux_enforcing
 kallsyms_lookup_name  printk  proc_create_data  remove_proc_entry
 ```
 
-すべて `kallsyms_lookup_name()` 経由で解決する。ハードコードされたアドレスは無い。BR2 で `init_module rc=0` が返ったので、7 件とも解決できたことが動作から分かる。`become_root()` が `-ENOENT` を返せば `myroot_init()` が失敗してロードが拒否されるため、ロード成功は解決成功の証拠になる。
+このうち ELF の `UND` シンボルとしてカーネルモジュールローダが解決するのは
+`kallsyms_lookup_name`・`printk`・`proc_create_data`・`remove_proc_entry` の 4 件。
+残る `commit_creds`・`prepare_kernel_cred`・`selinux_enforcing` の 3 件は、
+`myroot_init()` が `kallsyms_lookup_name()` で動的に解決する。
+
+`become_root()` は `k_commit_creds` か `k_prepare_kernel_cred` が `NULL` なら
+`-ENOENT` を返し、`myroot_init()` は失敗する。一方 `k_selinux_enforcing` は
+`NULL` でも `if (k_selinux_enforcing)` を通って `myroot_init()` は 0 を返す。
+したがって `init_module rc=0` は ELF 4 件と動的 2 件の解決を裏づけるが、
+`selinux_enforcing` の解決成否までは判定できない。
 
 ## vermagic
 
@@ -112,62 +114,29 @@ kallsyms_lookup_name  printk  proc_create_data  remove_proc_entry
 vermagic=3.10.33 SMP preempt mod_unload aarch64
 ```
 
-ビルド日時を含まない。BR2 のカーネルは 2019-11-25 ビルドだが、版・SMP・preempt・アンロード可否・アーキが同じなので一致した。`__versions` セクションを使っていないので CRC 照合も不要。
+ビルド日時を含まない。BR2 のカーネルは 2019-11-25 ビルドだが、版・SMP・preempt・
+アンロード可否・アーキが同じなので一致した。`__versions` セクションを使っていないので
+CRC 照合も不要。
 
-## 実行時に解決している箇所
+## 端末側で固定されているパスと値
 
-| 対象 | 解決方法 | BR2 での結果 |
+| 対象 | 値 | 備考 |
 | --- | --- | --- |
-| RAM 範囲 | `/proc/iomem` の `System RAM` 行 | BS と同じ |
-| system ブロックデバイス | `soc.1/by-name/system` と `by-name/system` を順に試す | `soc.1/by-name/system` で開けた |
-| フック先 | `/init.rc` と `/init.${ro.hardware}.rc` を読み、`class main` のサービスを選ぶ | `debuggerd` を選んだ |
-
-## 実測で判明した差分
-
-`calibinit` のサービス定義は `/init.rc` ではなく **`/init.pxa1928.rc`** にあった。
-
-```
-service calibinit /system/bin/calibinit.sh
-    class main
-    oneshot
-```
-
-`/init.rc` は `import /init.${ro.hardware}.rc` でこれを読む。以前のコードは `/init.rc` だけを読んでいたので、この個体が実際に使っていたフックを見落としていた。現在は両方を読む。BR2 では `debuggerd` も `class main` なので、この版では `debuggerd` が選ばれた。
+| system ブロックデバイス | `/dev/block/platform/soc.1/by-name/system` | `hook5.c`・`install_hook.c`・`rw3.c` が固定で開く |
+| module 配置 | `/system/lib/modules/myroot.ko` | `hook5.c` が `/data/local/tmp/myroot.ko` からコピーする |
+| loader 配置 | `/system/lib/modules/rootload` | `hook5.c` が `/data/local/tmp/modload` からコピーする |
+| 起動フック | `/system/bin/calibinit.sh` | BR2 の `/init.pxa1928.rc` の `service calibinit` が起動する |
+| k178 のモジュール読み込み元 | `/data/local/tmp/myroot.ko` | 成功時に `finish()` が開く |
 
 ## 未検証のまま残るもの
 
-- `avc_node` の位置 —— 起動ごとに動く。BR2 では attempt 6 で当たったが、再起動ごとに当たり待ちが必要
+- `avc_node` の位置 —— 起動ごとに動く。再起動のたびに窓走査が必要
 - 日本語版 BR2（型番・ビルド番号が違う個体）—— 未接続
-- `calibinit.sh` を使う経路 —— 退避したため、この版では未使用。BS の `init.rc` に `calibinit` が無いので、この経路は実機で一度も走っていない
-- アプリ削除後に `pm install` し直さずに再 root する経路 —— 未実施（フックは `/system` に残るので不要）
-
-## 接続中の端末の状態（2026-12-05 実測）
-
-Debian に接続した BR2 を再度読んだ値である。
-
-```
-uid=2000(shell)  context=u:r:shell:s0      起動直後
-Permissive                                  /proc/myroot が書き込みを受けた後
-/proc/myroot                                root:root 0666
-/system/bin/debuggerd                       u:object_r:system_file:s0      713240
-/system/bin/debuggerd.real                  u:object_r:debuggerd_exec:s0    25820
-/system/lib/modules/myroot.ko               156576
-/system/lib/modules/rootload                705712
-/proc/modules                               myroot 2330 0 - Live
-/system                                      ext4 rw,seclabel
-pm list packages                            68 件（このリポジトリのアプリは入っていない）
-```
-
-`calibinit.sh` は退避したまま存在しない。`calibinit.sh.parked`（506 バイト）と
-`calibinit.sh.bak-1794051624`（138 バイト）が残っており、`/init.pxa1928.rc` の
-`service calibinit` 定義も残っている。したがって起動時の復元は `debuggerd` の
-差し替えだけで行われる。
-
-`echo 1 > /proc/myroot` は現在も `uid=0(root)` を返し、`getenforce` は
-`Permissive` になる。フックは設置済みで、`debuggerd.real` のラベルも正しい。
+- BS での `calibinit.sh` 経路 —— BS に `service calibinit` の定義が無いため未使用
+- アプリ削除後の再 root —— 対象のアプリ実装は削除済み
 
 ## 結論
 
-**BR2 で root が取れ、再起動を越えて永続化することを実測した。** BS と同じ手順で通る。
-
-`src/tools/hunt2.sh` は窓を順に回すハンターで、`k178` の窓を実測で決める。
+**BR2 で k178 により root を取り、`calibinit.sh` で再起動 2 回の永続化を実測した。**
+BS はカーネル版・USB ID・`System RAM` 範囲が同じだが、`k178` の当たりアドレスは
+このリポジトリに記録が無い。永続化のフック先は機種で異なる。

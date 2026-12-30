@@ -12,12 +12,15 @@ uid 2000 (shell, CapEff=0)  ->  uid 0, CapEff=0000001fffffffff, enforce=0
 期間は 2026-11-03 10:23 〜 2026-11-07 02:41 (JST)、122 ターン、4,507 ツール呼び出し。
 物理アクセスは USB のみで、シリアルコンソール / JTAG / テストポイントは使えない。
 
+初期記録（全過程記録）の対象は **TAB-A03-BR2**（`02.04.000`、カーネル 2019-11-25 ビルド）である。
+TAB-A03-BS（`01.14.000`、カーネル 2019-05-31 ビルド）は後続の検証で使用した。
+
 ## 中身
 
 ```
-docs/charepa-root-full-story.md     全過程記録（20 章、3,548 行）
+docs/charepa-root-full-story.md     全過程記録（20 章、3,553 行）
 docs/charepa-root-source-code.md    src/ のソース全文（SHA-256 付き）
-docs/br2-compatibility.md           BR2 の実測値と、未検証で残る項目
+docs/br2-compatibility.md           BR2 の実測値と BS の対応値、未検証で残る項目
 docs/README.md                      章立てと読み方
 src/tools/                          実機・QEMU で使ったツール 16 本
 src/module/                         root 化モジュールのソースと Makefile
@@ -34,7 +37,7 @@ Makefile                            make tools / make module KDIR=...
 | 項目 | 値 | 読んだ機種 |
 | --- | --- | --- |
 | 型番 (`ro.product.model`) | `TAB-A03-BS` / `TAB-A03-BR2` | BS・BR2 |
-| ブランド (`ro.product.brand`) | `benesse` | BR2 |
+| ブランド (`ro.product.brand`) | `benesse` | BS・BR2 |
 | USB ID | `0bb4:4e16`（HTC 割当、SoC は Marvell） | BS・BR2 |
 | OS | Android 5.1（API 22） | BS・BR2 |
 | カーネル | `3.10.33 #2 SMP PREEMPT`、`builduser@BuildPC`、gcc 4.9.x-google | BS・BR2 |
@@ -42,25 +45,31 @@ Makefile                            make tools / make module KDIR=...
 | 物理 RAM (`/proc/iomem`) | `0x01000000`–`0x7fffffff` | BS・BR2 |
 | 初期権限 | uid 2000 (`shell`)、`CapEff=0` | BS・BR2 |
 | 起動直後の SELinux | `Enforcing` | BS・BR2 |
-| ビルド種別 | `user` / `release-keys` | BR2 |
-| ビルド番号 (`ro.build.display.id`) | `02.04.000 release-keys` | BR2 |
-| ビルド日時 (`ro.build.date`) | 2019-11-25 21:32:55 JST | BR2 |
+| ビルド種別 | `user` / `release-keys` | BS・BR2 |
+| ビルド番号 (`ro.build.display.id`) | BS `01.14.000` / BR2 `02.04.000 release-keys` | BS・BR2 |
+| ビルド日時 (`ro.build.date`) | BS 2019-05-31 11:27:22 JST / BR2 2019-11-25 21:32:55 JST | BS・BR2 |
 | fingerprint | `benesse/TAB-A03-BR2/TAB-A03-BR2:5.1/02.04.000/02.04.000.20191125.213021:user/release-keys` | BR2 |
 | セキュリティパッチ | `2018-03-05` | BR2 |
-| `ro.secure` / `ro.debuggable` / `ro.adb.secure` | `1` / `0` / `1` | BR2 |
+| `ro.secure` / `ro.debuggable` / `ro.adb.secure` | `1` / `0` / `1` | BS・BR2 |
 | SoC (`ro.hardware` / `ro.board.platform`) | `pxa1928` / `mrvl`、PXA1928、Cortex-A53、part `0xd03` | BR2 |
-| `MemTotal` | 1,973,852 kB | BR2 |
+| `MemTotal` | BS 1,973,648 kB / BR2 1,973,852 kB | BS・BR2 |
 | カーネルイメージ | code `0x01080000`–`0x01ab7c63`、data `0x01b4a000`–`0x01ce212f`、crash kernel `0x08140000` | BR2 |
 | フラッシュ | `mmcblk0` 15,267,840 ブロック（約 14.5 GiB）、18 パーティション（`system` p16 / `boot` p15 / `recovery` p7） | BR2 |
 | オンライン CPU | `0`（cpu0 のみ） | BR2 |
 | 存在する CPU | `0-3`（4 コア） | BR2 |
-| マウント | `/system` `/data` `/cache` は ext4、`/system` は `rw` | BR2 |
+| マウント（初期状態） | `/system` は `ro`、`/data` `/cache` は `rw`、いずれも ext4 | BS・BR2 |
 
-`k178` が両機種で通用する根拠は、上の「BS・BR2」の一致と、`struct cred` の配置が
-両機種で同じカーネル版に由来することにある（`docs/br2-compatibility.md`）。
+`k178` が依存する固定値と `struct cred` の配置は、上の「BS・BR2」の一致と、
+両機種が同じカーネル版であることに由来する（`docs/br2-compatibility.md`）。
+BS での当たりアドレスは未記録である。
 
 シリアルは本文では `ADB-SERIAL` と伏せる。スクリプトは `ADB_SERIAL` 環境変数で
 受け取る。
+
+永続化のフック先は機種で異なる。BR2 の `/init.pxa1928.rc` には
+`service calibinit /system/bin/calibinit.sh`（`class main`、`oneshot`）があり、
+初期記録はこの `calibinit.sh` を差し替えて 2 回連続の再起動復帰を実測した。
+BS の `/init.rc` と `/init.pxa1928.rc` に `calibinit` の定義は無い。
 
 ## 到達に必要だった 4 つの条件
 
@@ -102,16 +111,18 @@ SHA-256 `507ebb47b1517389f676524fffa0cb1cb1c22d976176b590153c8966e37307aa`。
 ```bash
 export ADB_SERIAL="$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')"
 
-# 1. root を取る（窓指定。当たらなければ隣の窓へ）
+# 1. root を取る（myroot.ko を先に置く。k178 が成功時に読み込む）
+adb push src/prebuilt/myroot.ko /data/local/tmp/myroot.ko
 adb push build/k178 /data/local/tmp/k178
 adb shell "chmod 755 /data/local/tmp/k178"
 adb shell "/data/local/tmp/k178 4e000000 50000000"
 adb shell "echo 1 > /proc/myroot; id"
 
-# 2. 永続化（/system を rw にして起動フックを置く）
+# 2. 永続化（hook5 が /system/lib/modules へコピーし、起動フックを書く）
 adb push src/prebuilt/myroot.ko /data/local/tmp/myroot.ko
 adb push build/modload          /data/local/tmp/modload
 adb push build/hook5            /data/local/tmp/hook5
+adb shell "chmod 755 /data/local/tmp/hook5"
 adb shell "/data/local/tmp/hook5"
 
 # 3. 再起動して、何もせずに root か確認
@@ -119,7 +130,8 @@ adb reboot && sleep 60
 adb shell "cat /proc/modules | grep myroot; cat /sys/fs/selinux/enforce; id"
 ```
 
-`k178` の窓は `42000000`〜`4f000000` 帯が当たりやすい（実測 10 件、最小 6 ストア）。
+`k178` の当たりは `0x4e47e000`〜`0x5ddf4000` に分布する（実測 9 件、最小 6 ストア）。
+9 件のうち 4 件が `0x4e000000`〜`0x4effffff`、5 件が `0x4f000000` 以上である。
 `src/tools/hunt2.sh` は窓を順に回すハンターで、`ADB_SERIAL` と `ADB_SUDO=1` で
 sudo の有無を切り替える。
 
@@ -132,8 +144,9 @@ sudo の有無を切り替える。
 - **`k178` は生きたカーネル構造体を壊しうる。** 偽陽性のストア数がそのまま危険度になる。
   938 ストアで 6 秒後にパニック、45 ストアで `/system/bin/toolbox` が後から壊れ、
   6 ストアで無傷だった。
-- 復旧経路は `recov.c` で事前に実測してある（recovery が permissive、adbd が
-  `u:r:su:s0`、`misc` に `boot-recovery` を書けば入れる）。
+- `recov.c` は `misc` パーティションの読み書きが可能なことだけを確認した。
+  `boot-recovery` を書いて再起動してもブートローダは読まず、Android が起動する。
+  `misc` 経由の recovery 遷移は使えない。
 
 ## 環境
 
